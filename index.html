@@ -25,6 +25,19 @@
     --card:#efe5d2; --cover-bg:#e0d6bf; --cover-fg:#b0a48b; --cover-title:#9c3b2c;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+  /* 书架、目录、设置这些界面元素：不许选中、不许长按弹系统菜单 */
+  #shelf, #toc, #clean, #clean-editor, #topbar, #bottombar,
+  #shelf *, #toc *, #clean *, #clean-editor *, #topbar *, #bottombar *{
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+  }
+  /* 输入框还是要能用 */
+  input, textarea{
+    -webkit-user-select:text !important;
+    user-select:text !important;
+  }
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--font);}
   body{transition:background .25s,color .25s;}
   button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
@@ -1140,8 +1153,32 @@ async function refreshShelf(){
         <div class="book-line">${SVG_BOOK}<span>${escapeHTML(newestChapterText(b))}</span></div>
       </div>
       <div class="book-badge">${total}</div>`;
-    el.onclick = () => openBook(b.id);
+    // 长按删除（iOS 里 contextmenu 不一定触发，自己计时更可靠）
+    let pressTimer = null;
+    let longPressed = false;
+
+    el.addEventListener("touchstart", () => {
+      longPressed = false;
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        longPressed = true;
+        askDelete(b);
+      }, 600);
+    }, {passive:true});
+
+    const cancelPress = () => {
+      if(pressTimer){ clearTimeout(pressTimer); pressTimer = null; }
+    };
+    el.addEventListener("touchend", cancelPress);
+    el.addEventListener("touchmove", cancelPress);
+    el.addEventListener("touchcancel", cancelPress);
+
+    el.onclick = () => {
+      if(longPressed){ longPressed = false; return; }   // 长按刚弹过，别再打开
+      openBook(b.id);
+    };
     el.oncontextmenu = e => { e.preventDefault(); askDelete(b); };
+
     list.appendChild(el);
   }
 }
@@ -2044,16 +2081,22 @@ function buildTOC(){
 
   list.querySelectorAll("[data-ch]").forEach(el => {
     el.onclick = () => {
-      const idx = +el.dataset.ch;
-      if(idx === curChapter){
-        toast("就在这一章");
-        closeTOC();
-        return;
+      const idx = Number(el.dataset.ch);
+      const target = cur && cur.chapters ? cur.chapters[idx] : null;
+      if(!target){ toast("这一章读不到内容"); return; }
+
+      closeTOC();                    // 先关，保证不管后面成功失败都不会卡在目录
+
+      if(idx === curChapter){ toast("就在这一章"); return; }
+
+      try{
+        renderChapter(idx, 0);
+        buildTOC();
+        saveProgress();
+      }catch(err){
+        console.error("切章失败", err);
+        toast("切章失败：" + (err && err.message ? err.message : err), 5000);
       }
-      renderChapter(idx, 0);
-      buildTOC();
-      closeTOC();
-      saveProgress();
     };
   });
 
@@ -2294,6 +2337,13 @@ window.addEventListener("resize", () => {
 });
 
 /* ---------- toast ---------- */
+window.addEventListener("error", e => {
+  try { toast("JS 错误：" + (e.message || "未知"), 6000); } catch(_) {}
+});
+window.addEventListener("unhandledrejection", e => {
+  try { toast("异步错误：" + ((e.reason && e.reason.message) || e.reason || "未知"), 6000); } catch(_) {}
+});
+
 let toastT = null;
 function toast(msg, ms = 1600){
   const t = $("toast");
