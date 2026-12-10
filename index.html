@@ -304,7 +304,7 @@
   .rform .erow button{flex:1;padding:14px;border-radius:12px;font-size:16px;
     border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg);}
   .rform .erow .primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500;}
-  .rtip{font-size:12.5px;color:var(--sub);line-height:1.95;margin:6px 0 0;}
+  .rtip{font-size:12px;color:var(--sub);line-height:1.8;margin:14px 18px 0;padding-bottom:calc(env(safe-area-inset-bottom) + 24px);}
   .rtip code{background:color-mix(in srgb,var(--fg) 6%,transparent);padding:1px 5px;border-radius:4px;
     font-family:ui-monospace,Menlo,monospace;font-size:12px;}
 
@@ -341,22 +341,22 @@
   #clean-editor .etitle{flex:1;text-align:center;font-size:17px;font-weight:600;color:var(--fg);}
   #clean-editor .savebtn{color:var(--accent);font-size:16px;font-weight:500;padding:6px 8px;}
 
-  .fgroup{padding:22px 18px 0;}
-  .fgroup .flabel{font-size:12.5px;color:#c0392b;margin-bottom:7px;letter-spacing:.3px;}
+  .fgroup{padding:13px 18px 0;}
+  .fgroup .flabel{font-size:12px;color:#c0392b;margin-bottom:4px;letter-spacing:.3px;}
   .fgroup .finput{
     display:block;width:100%;border:none;border-bottom:1px solid var(--line);
-    background:transparent;color:var(--fg);font-size:17px;font-family:inherit;
-    padding:4px 0 10px;outline:none;resize:none;line-height:1.5;
+    background:transparent;color:var(--fg);font-size:16.5px;font-family:inherit;
+    padding:2px 0 8px;outline:none;resize:none;line-height:1.45;
   }
   .fgroup .finput:focus{border-bottom-color:var(--accent);}
   .fgroup textarea.finput{
-    font-family:ui-monospace,Menlo,monospace;font-size:15px;
+    font-family:ui-monospace,Menlo,monospace;font-size:14.5px;min-height:2.6em;
   }
   .fgroup .finput::placeholder{color:color-mix(in srgb,var(--sub) 75%,transparent);font-size:15.5px;}
 
-  .fcheck{display:flex;align-items:center;gap:10px;padding:18px 18px 0;font-size:16px;color:var(--fg);}
+  .fcheck{display:flex;align-items:center;gap:10px;padding:11px 18px 0;font-size:15.5px;color:var(--fg);}
   .fcheck input{
-    width:22px;height:22px;flex:none;border-radius:4px;appearance:none;-webkit-appearance:none;
+    width:21px;height:21px;flex:none;border-radius:4px;appearance:none;-webkit-appearance:none;
     border:1.8px solid color-mix(in srgb,var(--fg) 28%,transparent);position:relative;background:transparent;
   }
   .fcheck input:checked{background:#d9534f;border-color:#d9534f;}
@@ -364,8 +364,8 @@
     content:"";position:absolute;left:6.5px;top:2.5px;width:5px;height:10px;
     border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
   }
-  .cbox-row{display:flex;gap:6px;padding:16px 10px 0;}
-  .cbox-row .fcheck{padding:0 10px;flex:1;}
+  .cbox-row{display:flex;gap:4px;padding:9px 10px 0;}
+  .cbox-row .fcheck{padding:0 8px;flex:1;}
 
   /* 输入弹窗（替代 iOS 上不可用的 prompt） */
   #urlinput{
@@ -1003,11 +1003,13 @@ function normalizeRule(raw){
     pattern: String(pattern),
     replace: String(raw.replacement !== undefined ? raw.replacement : (raw.replace || "")),
     enabled: raw.isEnabled !== undefined ? !!raw.isEnabled : (raw.enabled !== false),
-    // legado 里 scope 是位掩码；这里换成两个独立开关，更好理解
+    // legado 的 isRegex / timeoutMillisecond 直接对应
     useRegex: raw.useRegex !== false && raw.isRegex !== false,
-    scopeTitle: raw.scopeTitle === true || (raw.scope & 2) === 2,
+    // 阅读 Sigma 扩展过标题/正文开关；原生 legado 没有，默认只作用正文
+    scopeTitle: raw.scopeTitle === true,
     scopeContent: raw.scopeContent !== false,
-    include: String(raw.include || ""),
+    // legado 的 scope 是「替换范围」：书名或书源 URL，映射到 include
+    include: String(raw.include || raw.scope || ""),
     exclude: String(raw.exclude || ""),
     timeout: Number(raw.timeout || raw.timeoutMillisecond || 3000)
   };
