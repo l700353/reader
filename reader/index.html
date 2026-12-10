@@ -1866,7 +1866,8 @@ $("addmark").onclick = () => {
 };
 
 /* ---------- 排版面板 ---------- */
-const tabs = document.querySelectorAll(".tabs button");
+// 只给带 data-p 的页签绑定，否则会把「目录」按钮的 onclick 覆盖掉
+const tabs = document.querySelectorAll(".tabs button[data-p]");
 tabs.forEach(t => {
   t.onclick = () => {
     tabs.forEach(x => x.classList.toggle("on", x === t));
