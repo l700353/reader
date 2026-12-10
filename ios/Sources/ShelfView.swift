@@ -79,7 +79,7 @@ struct ShelfView: View {
                                                  set: { if !$0 { pendingDelete = nil } }),
                             presenting: pendingDelete) { book in
             Button("删除《\(book.title)》", role: .destructive) {
-                BookStore.shared.deleteBook(id: book.id)
+                BookStore.shared.remove(id: book.id)
                 pendingDelete = nil
                 reload()
             }
