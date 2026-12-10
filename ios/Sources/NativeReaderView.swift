@@ -110,6 +110,49 @@ struct NativeReaderView: View {
         }
     }
 
+    /// 页眉页脚：顶部章节名 + 书名，底部页码 + 百分比
+    @ViewBuilder
+    private var headerFooterLayer: some View {
+        VStack(spacing: 0) {
+            if settings.headerOn {
+                HStack(spacing: 6) {
+                    Text(chapter?.title ?? "")
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(book.title)
+                        .lineLimit(1)
+                }
+                .font(.system(size: 11.5))
+                .foregroundStyle(settings.theme.secondary)
+                .padding(.horizontal, settings.padding)
+                .padding(.top, 6)
+            }
+
+            Spacer(minLength: 0)
+
+            if settings.footerOn {
+                HStack(spacing: 6) {
+                    Text("\(pageIndex + 1) / \(max(1, pages.count))")
+                        .monospacedDigit()
+                    Spacer(minLength: 8)
+                    Text("\(percent) %")
+                        .monospacedDigit()
+                }
+                .font(.system(size: 11.5))
+                .foregroundStyle(settings.theme.secondary)
+                .padding(.horizontal, settings.padding)
+                .padding(.bottom, 6)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var percent: Int {
+        guard !chapters.isEmpty else { return 0 }
+        let inChapter = pages.isEmpty ? 0 : Double(pageIndex) / Double(max(1, pages.count))
+        return Int((Double(chapterIndex) + inChapter) / Double(chapters.count) * 100)
+    }
+
     private var tapLayer: some View {
         HStack(spacing: 0) {
             tapZone { turnPage(-1) }
