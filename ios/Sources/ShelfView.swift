@@ -6,6 +6,7 @@ struct ShelfView: View {
     @State private var books: [BookMeta] = []
     @State private var search = ""
     @State private var importing = false
+    @State private var importingText = ""
     @State private var showImporter = false
     @State private var pendingDelete: BookMeta?
     @State private var openBook: BookMeta?
@@ -64,13 +65,19 @@ struct ShelfView: View {
         }
         .overlay {
             if importing {
-                ProgressView("正在导入…")
-                    .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                VStack(spacing: 10) {
+                    ProgressView()
+                    Text(importingText)
+                        .font(.subheadline)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(24)
+                .frame(maxWidth: 260)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             }
         }
         .fileImporter(isPresented: $showImporter,
-                      allowedContentTypes: [.plainText, .text],
+                      allowedContentTypes: [.plainText, .text, .data, .item],
                       allowsMultipleSelection: true) { result in
             handleImport(result)
         }
@@ -117,26 +124,62 @@ struct ShelfView: View {
         case .success(let urls):
             guard !urls.isEmpty else { return }
             importing = true
-            Task {
-                for url in urls {
+            importingText = "正在导入…"
+
+            // 23MB 的 TXT 光分章就要十几秒，必须离开主线程，否则界面会假死
+            Task.detached(priority: .userInitiated) {
+                var errors: [String] = []
+
+                for (i, url) in urls.enumerated() {
+                    let name = url.deletingPathExtension().lastPathComponent
+
+                    await MainActor.run {
+                        importingText = urls.count > 1
+                            ? "正在导入 \(i + 1)/\(urls.count)\n《\(name)》"
+                            : "正在导入《\(name)》"
+                    }
+
                     let ok = url.startAccessingSecurityScopedResource()
                     defer { if ok { url.stopAccessingSecurityScopedResource() } }
+
                     do {
                         let data = try Data(contentsOf: url)
+
+                        await MainActor.run {
+                            importingText = "正在解析《\(name)》\n\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))"
+                        }
+
                         let text = TextParser.decode(data)
+                        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                            errors.append("《\(name)》里没有文字（可能是编码不支持）")
+                            continue
+                        }
+
                         let chapters = TextParser.splitChapters(text)
-                        guard !chapters.isEmpty else { continue }
-                        let title = url.deletingPathExtension().lastPathComponent
-                        BookStore.shared.importBook(title: title, chapters: chapters)
+                        guard !chapters.isEmpty else {
+                            errors.append("《\(name)》分不出章节")
+                            continue
+                        }
+
+                        await MainActor.run {
+                            importingText = "正在写入《\(name)》\n\(chapters.count) 章"
+                        }
+
+                        _ = BookStore.shared.importBook(title: name, chapters: chapters)
                     } catch {
-                        errorText = "读取《\(url.lastPathComponent)》失败：\(error.localizedDescription)"
+                        errors.append("《\(name)》读取失败：\(error.localizedDescription)")
                     }
                 }
+
+                let message = errors.isEmpty ? nil : errors.joined(separator: "\n\n")
                 await MainActor.run {
                     importing = false
+                    importingText = ""
+                    if let message { errorText = message }
                     reload()
                 }
             }
+
         case .failure(let error):
             errorText = error.localizedDescription
         }
