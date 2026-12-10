@@ -9,7 +9,6 @@ struct CleanRulesView: View {
 
     @State private var query = ""
     @State private var editing: CleanRule?
-    @State private var selection: Set<String> = []
     @State private var showImporter = false
     @State private var showURLInput = false
     @State private var urlText = ""
@@ -27,7 +26,7 @@ struct CleanRulesView: View {
 
     var body: some View {
         NavigationStack {
-            List(selection: $selection) {
+            List {
                 if filtered.isEmpty {
                     Text(store.rules.isEmpty ? "还没有规则\n点右上角 + 新建或导入" : "没有匹配的规则")
                         .font(.subheadline)
@@ -39,7 +38,10 @@ struct CleanRulesView: View {
                 }
 
                 ForEach(filtered) { rule in
-                    ruleRow(rule)
+                    CleanRuleRow(rule: rule,
+                                 onToggle: { store.toggle(rule.id) },
+                                 onEdit: { editing = rule },
+                                 onDelete: { store.remove(ids: [rule.id]) })
                 }
             }
             .listStyle(.plain)
@@ -100,57 +102,6 @@ struct CleanRulesView: View {
                 Button("好", role: .cancel) { message = nil }
             } message: {
                 Text(message ?? "")
-            }
-        }
-    }
-
-    // MARK: 行
-
-    private func ruleRow(_ rule: CleanRule) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Button {
-                store.toggle(rule.id)
-            } label: {
-                RoundedRectangle(cornerRadius: 5)
-                    .fill(rule.isEnabled ? Color(red: 0.83, green: 0.33, blue: 0.31) : Color(.systemGray4))
-                    .frame(width: 22, height: 22)
-                    .overlay {
-                        if rule.isEnabled {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(.white)
-                        }
-                    }
-            }
-            .buttonStyle(.plain)
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(rule.displayName)
-                    .font(.system(size: 16))
-                    .foregroundStyle(rule.isEnabled ? .primary : .secondary)
-                if !rule.group.isEmpty {
-                    Text("(\(rule.group))")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(.tertiary)
-                }
-            }
-
-            Spacer()
-
-            Button {
-                editing = rule
-            } label: {
-                Image(systemName: "square.and.pencil")
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-        }
-        .contentShape(Rectangle())
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                store.remove(ids: [rule.id])
-            } label: {
-                Label("删除", systemImage: "trash")
             }
         }
     }
@@ -284,5 +235,60 @@ struct CleanRuleEditor: View {
         }
         onSave(rule)
         dismiss()
+    }
+}
+
+
+// MARK: - 单行
+
+struct CleanRuleRow: View {
+
+    let rule: CleanRule
+    let onToggle: () -> Void
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Button(action: onToggle) {
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(rule.isEnabled
+                          ? Color(red: 0.83, green: 0.33, blue: 0.31)
+                          : Color(UIColor.systemGray4))
+                    .frame(width: 22, height: 22)
+                    .overlay {
+                        if rule.isEnabled {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(rule.displayName)
+                    .font(.system(size: 16))
+                    .foregroundStyle(rule.isEnabled ? Color.primary : Color.secondary)
+                if !rule.group.isEmpty {
+                    Text("(\(rule.group))")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Color(UIColor.tertiaryLabel))
+                }
+            }
+
+            Spacer()
+
+            Button(action: onEdit) {
+                Image(systemName: "square.and.pencil")
+                    .foregroundStyle(Color.secondary)
+            }
+            .buttonStyle(.plain)
+        }
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive, action: onDelete) {
+                Label("删除", systemImage: "trash")
+            }
+        }
     }
 }
