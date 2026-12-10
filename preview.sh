@@ -18,9 +18,11 @@ echo "════════════════════════�
 
 cd "$WORK"
 if [ -d .git ]; then
-    git -c http.proxy= -c https.proxy= fetch --depth 1 origin main -q 2>/dev/null || true
+    git -c http.version=HTTP/1.1 fetch --depth 1 origin main -q 2>/dev/null || true
     git -c http.proxy= -c https.proxy= reset --hard origin/main -q 2>/dev/null || true
     echo "代码已更新到 $(git rev-parse --short HEAD)"
+else
+    echo "使用现有代码（非 git 仓库）"
 fi
 
 cd ios
