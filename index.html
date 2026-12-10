@@ -297,6 +297,7 @@
   }
   #toc .ti.cur .tn{color:#c0392b;font-weight:500;}
   #toc .ti.cur .tk{display:block;}
+  #toc .tw .vol{color:#b9a06a;}
   #toc .tnomatch{text-align:center;color:var(--sub);font-size:14px;padding:50px 0;}
 
   /* 底部工具栏里的目录入口 */
@@ -2032,15 +2033,19 @@ function buildTOC(){
     return;
   }
 
-  list.innerHTML = items.map(({ c, i }) => `
+  list.innerHTML = items.map(({ c, i }) => {
+    const len = (c.content || "").replace(/\s/g, "").length;
+    const word = len < 15 ? '<span class="vol">卷标题</span>' : wordCount(len);
+    return `
     <div class="ti ${i === curChapter ? "cur" : ""}" data-ch="${i}">
       <div class="tn">${escapeHTML(c.title || ("第 " + (i+1) + " 章"))}</div>
-      <div class="tw">${wordCount((c.content || "").replace(/\s/g, "").length)}</div>
+      <div class="tw">${word}</div>
       <svg class="tk" width="20" height="20" viewBox="0 0 24 24" fill="none"
            stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M20 6L9 17l-5-5"/>
       </svg>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 
   list.querySelectorAll("[data-ch]").forEach(el => {
     el.onclick = () => {
