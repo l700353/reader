@@ -29,7 +29,9 @@ targets:
 
     settings:
       base:
+        PRODUCT_NAME: Reader
         PRODUCT_BUNDLE_IDENTIFIER: com.reader.app
+        ALWAYS_SEARCH_USER_PATHS: NO
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
         SDKROOT: iphoneos
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
