@@ -30,6 +30,10 @@ if [ -d "$WORK/.git" ]; then
     else
         echo "拉取失败，使用本地代码 $(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
     fi
+elif [ -d "$WORK/ios/Sources" ]; then
+    # zip 解压出来的代码没有 .git，直接用
+    cd "$WORK"
+    echo "使用现有代码 $WORK"
 else
     if ! git -c http.version=HTTP/1.1 clone --depth 1 "$REPO" "$WORK" 2>/dev/null; then
         echo "克隆失败：请先手动把代码放到 $WORK"
