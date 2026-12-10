@@ -26,59 +26,7 @@ struct NativeReaderView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let textSize = contentSize(in: geo.size)
-
-            ZStack {
-                settings.theme.background.ignoresSafeArea()
-
-                if loading {
-                    ProgressView()
-                } else if pages.isEmpty {
-                    Text("这一章没有正文")
-                        .foregroundStyle(settings.theme.secondary)
-                } else {
-                    TabView(selection: $pageIndex) {
-                        ForEach(pages.indices, id: \.self) { i in
-                            PageTextView(text: pages[i].text, settings: settings)
-                                .padding(.horizontal, settings.padding)
-                                .padding(.vertical, verticalPadding(in: geo.size))
-                                .tag(i)
-                        }
-                    }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-                    .ignoresSafeArea()
-                    .onChange(of: pageIndex) { _, _ in saveProgress() }
-                }
-
-                // 左 / 中 / 右 三个点击区
-                HStack(spacing: 0) {
-                    Color.clear.contentShape(Rectangle()).onTapGesture { turnPage(-1) }
-                    Color.clear.contentShape(Rectangle()).onTapGesture { showBars.toggle() }
-                    Color.clear.contentShape(Rectangle()).onTapGesture { turnPage(1) }
-                }
-                .ignoresSafeArea()
-
-                if showBars {
-                    topBar
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                    bottomBar
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .animation(.easeOut(duration: 0.2), value: showBars)
-            .onChange(of: geo.size) { _, newSize in
-                guard newSize != lastSize, newSize.width > 0 else { return }
-                lastSize = newSize
-                if !loading {
-                    repaginate(size: contentSize(in: newSize), keepOffset: currentOffset)
-                }
-            }
-            .onAppear {
-                lastSize = geo.size
-                load(size: contentSize(in: geo.size))
-            }
+            readerBody(size: geo.size)
         }
         .sheet(isPresented: $showTOC) {
             TOCSheet(chapters: chapters,
@@ -92,6 +40,79 @@ struct NativeReaderView: View {
             SettingsSheet()
                 .presentationDetents([.medium, .large])
         }
+    }
+
+    @ViewBuilder
+    private func readerBody(size: CGSize) -> some View {
+        ZStack {
+            settings.theme.background.ignoresSafeArea()
+            pageContent(size: size)
+            tapLayer
+            if showBars {
+                barsLayer
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: showBars)
+        .onChange(of: size) { _, newSize in
+            guard newSize != lastSize, newSize.width > 0 else { return }
+            lastSize = newSize
+            if !loading {
+                repaginate(size: contentSize(in: newSize), keepOffset: currentOffset)
+            }
+        }
+        .onAppear {
+            lastSize = size
+            load(size: contentSize(in: size))
+        }
+    }
+
+    @ViewBuilder
+    private func pageContent(size: CGSize) -> some View {
+        if loading {
+            ProgressView()
+        } else if pages.isEmpty {
+            Text("这一章没有正文")
+                .foregroundStyle(settings.theme.secondary)
+        } else {
+            TabView(selection: $pageIndex) {
+                pageItems(size: size)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .ignoresSafeArea()
+            .onChange(of: pageIndex) { _, _ in saveProgress() }
+        }
+    }
+
+    private func pageItems(size: CGSize) -> some View {
+        ForEach(pages.indices, id: \.self) { i in
+            PageTextView(text: pages[i].text, settings: settings)
+                .padding(.horizontal, settings.padding)
+                .padding(.vertical, verticalPadding(in: size))
+                .tag(i)
+        }
+    }
+
+    private var tapLayer: some View {
+        HStack(spacing: 0) {
+            tapZone { turnPage(-1) }
+            tapZone { showBars.toggle() }
+            tapZone { turnPage(1) }
+        }
+        .ignoresSafeArea()
+    }
+
+    private func tapZone(_ action: @escaping () -> Void) -> some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture(perform: action)
+    }
+
+    private var barsLayer: some View {
+        ZStack {
+            topBar.frame(maxHeight: .infinity, alignment: .top)
+            bottomBar.frame(maxHeight: .infinity, alignment: .bottom)
+        }
+        .transition(.opacity)
     }
 
     // MARK: 布局
