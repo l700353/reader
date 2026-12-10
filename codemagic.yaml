@@ -25,7 +25,19 @@ workflows:
 
       - name: 安装 xcodegen
         script: |
-          brew install xcodegen
+          # 直接下官方二进制，比 brew 快很多（brew 要先更新索引）
+          set -e
+          if command -v xcodegen >/dev/null 2>&1; then
+            echo "xcodegen 已预装: $(xcodegen --version)"
+          else
+            curl -sL -o /tmp/xcodegen.zip \
+              https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen
+            cp -R /tmp/xcodegen/xcodegen/bin/xcodegen /usr/local/bin/ 2>/dev/null || true
+            cp -R /tmp/xcodegen/bin/xcodegen /usr/local/bin/ 2>/dev/null || true
+            chmod +x /usr/local/bin/xcodegen
+            xcodegen --version
+          fi
 
       - name: 准备网页资源
         script: |
@@ -64,6 +76,14 @@ workflows:
             exit 1
           fi
 
+      - name: 打包 Xcode 工程（下次构建可以直接用，省掉 xcodegen）
+        script: |
+          cd ios
+          if [ -d Reader.xcodeproj ]; then
+            zip -qry Reader.xcodeproj.zip Reader.xcodeproj
+            ls -lh Reader.xcodeproj.zip
+          fi
+
       - name: 补签名槽位（ad-hoc）
         script: |
           cd ios
@@ -94,6 +114,7 @@ workflows:
 
     artifacts:
       - ios/build/Reader.ipa
+      - ios/Reader.xcodeproj.zip
       - /tmp/xcodebuild.log
 
     publishing:
