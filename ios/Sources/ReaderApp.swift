@@ -83,22 +83,51 @@ final class LocalHTTPServer {
     private var listener: NWListener?
     private(set) var port: UInt16 = 0
 
+    /// 端口必须固定死。
+    /// IndexedDB 按 origin 隔离，origin 里带端口号；如果每次启动随机分配端口，
+    /// 下次打开就成了「另一个网站」，书架会全部消失。
+    private let preferredPorts: [UInt16] = [41729, 41730, 41731, 41732]
+
     /// 启动并等待端口就绪；返回 nil 表示失败
     @discardableResult
     func start() -> UInt16? {
         if port != 0 { return port }
 
+        for p in preferredPorts {
+            if let l = makeListener(port: p), let bound = l.port?.rawValue {
+                listener = l
+                port = bound
+                return bound
+            }
+        }
+        // 固定端口全被占时才退到随机端口（这次等于另起一份书架，但至少能打开）
+        if let l = makeListener(port: nil), let bound = l.port?.rawValue {
+            listener = l
+            port = bound
+            return bound
+        }
+        return nil
+    }
+
+    private func makeListener(port preferred: UInt16?) -> NWListener? {
         let params = NWParameters.tcp
         params.allowLocalEndpointReuse = true
         // 只绑回环地址：不触发「本地网络」权限提示，外部也访问不到
-        params.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: .any)
+        params.requiredLocalEndpoint = NWEndpoint.hostPort(
+            host: .ipv4(.loopback),
+            port: preferred.map { NWEndpoint.Port(rawValue: $0)! } ?? .any
+        )
 
         guard let l = try? NWListener(using: params) else { return nil }
 
         let sem = DispatchSemaphore(value: 0)
+        var ready = false
         l.stateUpdateHandler = { state in
             switch state {
-            case .ready, .failed, .cancelled:
+            case .ready:
+                ready = true
+                sem.signal()
+            case .failed, .cancelled:
                 sem.signal()
             default:
                 break
@@ -109,12 +138,9 @@ final class LocalHTTPServer {
         }
         l.start(queue: .global(qos: .userInitiated))
 
-        if sem.wait(timeout: .now() + 3) == .timedOut { return nil }
-        guard let p = l.port else { return nil }
-
-        listener = l
-        port = p.rawValue
-        return port
+        if sem.wait(timeout: .now() + 2) == .timedOut { l.cancel(); return nil }
+        if !ready { l.cancel(); return nil }
+        return l
     }
 
     private func serve(_ conn: NWConnection) {
