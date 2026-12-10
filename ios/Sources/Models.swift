@@ -88,18 +88,17 @@ struct Chapter: Hashable {
 }
 
 /// 阅读器的排版设置（存在 UserDefaults）
-@Observable
-final class ReaderSettings {
+final class ReaderSettings: ObservableObject {
 
     static let shared = ReaderSettings()
 
-    var fontSize: Double    { didSet { save() } }
-    var letterSpacing: Double { didSet { save() } }
-    var lineHeight: Double  { didSet { save() } }
-    var paraSpacing: Double { didSet { save() } }
-    var indent: Double      { didSet { save() } }
-    var padding: Double     { didSet { save() } }
-    var theme: Theme        { didSet { save() } }
+    @Published var fontSize: Double    { didSet { save() } }
+    @Published var letterSpacing: Double { didSet { save() } }
+    @Published var lineHeight: Double  { didSet { save() } }
+    @Published var paraSpacing: Double { didSet { save() } }
+    @Published var indent: Double      { didSet { save() } }
+    @Published var padding: Double     { didSet { save() } }
+    @Published var theme: Theme        { didSet { save() } }
 
     enum Theme: String, CaseIterable {
         case light, sepia, dark
