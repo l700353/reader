@@ -95,6 +95,8 @@ struct NativeReaderView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $scrollID)
             .scrollIndicators(.hidden)
+            .background(Color.clear)
+            .opacity(1)
             .ignoresSafeArea()
             .onChange(of: scrollID) { _, newValue in
                 guard let v = newValue, v != pageIndex else { return }
@@ -308,33 +310,22 @@ struct PageTextView: UIViewRepresentable {
     let text: String
     let settings: ReaderSettings
 
-    func makeUIView(context: Context) -> UITextView {
-        let tv = UITextView()
-        tv.isEditable = false
-        tv.isScrollEnabled = false
-        tv.backgroundColor = .clear
-        tv.textContainerInset = .zero
-        tv.textContainer.lineFragmentPadding = 0
-        tv.textContainer.widthTracksTextView = true
-        tv.textContainer.heightTracksTextView = true
-        tv.isSelectable = true
-        tv.dataDetectorTypes = []
-        // 不参与 SwiftUI 的尺寸推导，交给外层 frame 决定
-        tv.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        tv.setContentHuggingPriority(.defaultLow, for: .vertical)
-        tv.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        tv.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        return tv
+    func makeUIView(context: Context) -> UILabel {
+        let label = UILabel()
+        label.numberOfLines = 0
+        label.lineBreakMode = .byWordWrapping
+        label.backgroundColor = .clear
+        label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        label.setContentHuggingPriority(.defaultLow, for: .vertical)
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        label.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        return label
     }
 
-    func updateUIView(_ tv: UITextView, context: Context) {
-        tv.attributedText = attributed()
-        tv.backgroundColor = .clear
-        // UITextView 在某些情况下会忽略 attributedText 里的 foregroundColor，
-        // 这里再把 textColor 和 tintColor 都钉死一次
-        tv.textColor = settings.theme.uiForeground
-        tv.tintColor = settings.theme.uiForeground
-        tv.alpha = 1
+    func updateUIView(_ label: UILabel, context: Context) {
+        label.attributedText = attributed()
+        label.backgroundColor = .clear
+        label.textColor = settings.theme.uiForeground
     }
 
     private func attributed() -> NSAttributedString {
@@ -342,7 +333,7 @@ struct PageTextView: UIViewRepresentable {
         let style = NSMutableParagraphStyle()
         style.lineSpacing = settings.lineHeight / 10
         style.paragraphSpacing = (settings.paraSpacing / 10) * font.pointSize
-        style.firstLineHeadIndent = settings.indent * font.pointSize
+        style.firstLineHeadIndent = CGFloat(settings.indent) * font.pointSize
         style.alignment = settings.align.nsAlignment
         style.lineBreakMode = .byWordWrapping
 
