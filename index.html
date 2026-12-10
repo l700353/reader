@@ -728,7 +728,7 @@
 
       <div class="secthead" id="sec-anim"><span>翻页动画</span></div>
       <div class="seg mini anim">
-        <button data-anim="cover" class="on">覆盖</button>
+        <button data-anim="cover">覆盖</button>
         <button data-anim="slide">滑动</button>
         <button data-anim="curl">仿真</button>
         <button data-anim="scroll">滚动</button>
@@ -975,7 +975,7 @@ const FONT_STACKS = {
 };
 
 const defaults = {
-  fs: 19, ls: 0, lh: 1.85, ps: 6, ind: 2, pad: 22,
+  fs: 19, ls: 0, lh: 18, ps: 6, ind: 2, pad: 22,
   theme: "light", mode: "page",
   align: "justify", font: "system",
   anim: "cover",                                 // cover | slide | curl | scroll | none
@@ -983,11 +983,14 @@ const defaults = {
   ftOn: true,  ftTop: 0,  ftBot: 10, ftLeft: 13, ftRight: 17
 };
 let settings = Object.assign({}, defaults, JSON.parse(localStorage.getItem(SET_KEY) || "{}"));
+// 旧版本把行距/段距存成 1.85 / 0.6 这种小数，统一迁移成整数
+if(settings.lh !== undefined && settings.lh < 6) settings.lh = Math.round(settings.lh * 10);
+if(settings.ps !== undefined && settings.ps < 3) settings.ps = Math.round(settings.ps * 10);
 
 function applySettings(){
   const r = document.documentElement;
   r.style.setProperty("--fs", settings.fs + "px");
-  r.style.setProperty("--lh", settings.lh);
+  r.style.setProperty("--lh", (settings.lh / 10));
   r.style.setProperty("--ps", (settings.ps / 10) + "em");
   r.style.setProperty("--indent", settings.ind + "em");
   r.style.setProperty("--pad", settings.pad + "px");
@@ -1012,6 +1015,13 @@ function applySettings(){
     ft.style.padding = `${settings.ftTop||0}px ${settings.ftRight||0}px calc(env(safe-area-inset-bottom) + ${settings.ftBot||0}px) ${settings.ftLeft||0}px`;
   }
   r.dataset.theme = settings.theme;
+
+  const hdOnEl = document.getElementById("hd-on");
+  const ftOnEl = document.getElementById("ft-on");
+  if(hdOnEl) hdOnEl.checked = !!settings.hdOn;
+  if(ftOnEl) ftOnEl.checked = !!settings.ftOn;
+
+  document.querySelectorAll(".seg.anim button").forEach(b => b.classList.toggle("on", b.dataset.anim === (settings.anim || "cover")));
 
   document.querySelectorAll(".seg button[data-align]").forEach(b => b.classList.toggle("on", b.dataset.align === (settings.align || "justify")));
   document.querySelectorAll(".seg button[data-font]").forEach(b => b.classList.toggle("on", b.dataset.font === (settings.font || "system")));
