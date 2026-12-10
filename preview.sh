@@ -18,8 +18,8 @@ echo "════════════════════════�
 
 cd "$WORK"
 if [ -d .git ]; then
-    git fetch --depth 1 origin main -q 2>/dev/null || true
-    git reset --hard origin/main -q 2>/dev/null || true
+    git -c http.proxy= -c https.proxy= fetch --depth 1 origin main -q 2>/dev/null || true
+    git -c http.proxy= -c https.proxy= reset --hard origin/main -q 2>/dev/null || true
     echo "代码已更新到 $(git rev-parse --short HEAD)"
 fi
 
@@ -27,7 +27,7 @@ cd ios
 
 if ! command -v xcodegen >/dev/null 2>&1; then
     echo "安装 xcodegen…"
-    curl -sL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+    curl --noproxy '*' -sL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
     unzip -q -o /tmp/xg.zip -d /tmp/xg
     mkdir -p "$HOME/bin"
     cp -f /tmp/xg/xcodegen/bin/xcodegen "$HOME/bin/" 2>/dev/null || cp -f /tmp/xg/bin/xcodegen "$HOME/bin/"
