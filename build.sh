@@ -1,0 +1,126 @@
+#!/bin/bash
+# 在云 Mac 上一键构建 Reader.ipa
+#
+# 用法：
+#   curl -sL -o build.sh https://raw.githubusercontent.com/l700353/reader/main/build.sh
+#   bash build.sh
+#
+# 第二次之后会自动 git pull + 增量编译，通常 30 秒出包。
+
+set -e
+
+REPO="${REPO:-https://github.com/l700353/reader.git}"
+WORK="${WORK:-$HOME/reader}"
+
+echo "════════════════════════════════════"
+echo " Reader 构建脚本"
+echo "════════════════════════════════════"
+
+# ── 1) 代码 ─────────────────────────
+echo ""
+echo "==> 准备代码"
+if [ -d "$WORK/.git" ]; then
+    cd "$WORK"
+    git fetch --depth 1 origin main 2>/dev/null || git fetch origin main
+    git reset --hard origin/main
+    echo "已更新到最新"
+else
+    git clone --depth 1 "$REPO" "$WORK"
+    cd "$WORK"
+    echo "已克隆"
+fi
+
+# ── 2) xcodegen ─────────────────────
+echo ""
+echo "==> 检查 xcodegen"
+if command -v xcodegen >/dev/null 2>&1; then
+    echo "已安装: $(xcodegen --version 2>&1 | head -1)"
+else
+    echo "正在安装…"
+    if command -v brew >/dev/null 2>&1; then
+        brew install xcodegen
+    else
+        curl -sL -o /tmp/xcodegen.zip \
+            https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+        unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen
+        if [ -f /tmp/xcodegen/xcodegen/bin/xcodegen ]; then
+            sudo cp /tmp/xcodegen/xcodegen/bin/xcodegen /usr/local/bin/
+        else
+            sudo cp /tmp/xcodegen/bin/xcodegen /usr/local/bin/
+        fi
+        sudo chmod +x /usr/local/bin/xcodegen
+    fi
+fi
+
+# ── 3) 生成工程 ─────────────────────
+echo ""
+echo "==> 生成 Xcode 工程"
+cd "$WORK/ios"
+xcodegen generate
+
+# ── 4) 编译 ─────────────────────────
+echo ""
+echo "==> 编译（第一次 3-5 分钟，之后增量很快）"
+set +e
+xcodebuild archive \
+    -project Reader.xcodeproj \
+    -scheme Reader \
+    -configuration Release \
+    -destination 'generic/platform=iOS' \
+    -archivePath build/Reader.xcarchive \
+    CODE_SIGNING_ALLOWED=NO \
+    CODE_SIGNING_REQUIRED=NO \
+    CODE_SIGN_IDENTITY="" \
+    DEVELOPMENT_TEAM="" \
+    > /tmp/xcodebuild.log 2>&1
+BUILD_STATUS=$?
+set -e
+
+if [ $BUILD_STATUS -ne 0 ] || grep -q "error:" /tmp/xcodebuild.log; then
+    echo ""
+    echo "════════ 编译失败 ════════"
+    grep -E "error:" /tmp/xcodebuild.log | head -30
+    echo ""
+    echo "完整日志：/tmp/xcodebuild.log"
+    exit 1
+fi
+
+echo "编译成功"
+
+# ── 5) 补签名槽位 ───────────────────
+echo ""
+echo "==> 补签名槽位"
+APP="build/Reader.xcarchive/Products/Applications/Reader.app"
+if [ ! -d "$APP" ]; then
+    echo "找不到 $APP"
+    find build -maxdepth 4 -name "*.app" -print
+    exit 1
+fi
+codesign --force --sign - --timestamp=none "$APP"
+if otool -l "$APP/Reader" | grep -q LC_CODE_SIGNATURE; then
+    echo "签名槽位已就绪"
+else
+    echo "签名槽位缺失"
+    exit 1
+fi
+
+# ── 6) 打包 ─────────────────────────
+echo ""
+echo "==> 打包 IPA"
+cd build
+rm -rf Payload Reader.ipa
+mkdir -p Payload
+cp -R Reader.xcarchive/Products/Applications/Reader.app Payload/
+zip -qry Reader.ipa Payload
+
+SIZE=$(du -h Reader.ipa | cut -f1)
+echo ""
+echo "════════════════════════════════════"
+echo " ✅ 完成"
+echo "════════════════════════════════════"
+echo " IPA: $WORK/ios/build/Reader.ipa  ($SIZE)"
+echo ""
+echo " 拿出来的办法："
+echo "   · 在 VNC 里打开「访达」→ 前往文件夹，粘贴上面这个路径"
+echo "   · 或者拖动文件到 VNC 客户端的文件传输里"
+echo ""
