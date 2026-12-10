@@ -11,6 +11,7 @@ struct ShelfView: View {
     @State private var pendingDelete: BookMeta?
     @State private var openBook: BookMeta?
     @State private var errorText: String?
+    @State private var showCleanRules = false
 
     var body: some View {
         List {
@@ -42,6 +43,11 @@ struct ShelfView: View {
                         showImporter = true
                     } label: {
                         Label("添加本地", systemImage: "plus")
+                    }
+                    Button {
+                        showCleanRules = true
+                    } label: {
+                        Label("替换净化", systemImage: "wand.and.stars")
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -86,6 +92,9 @@ struct ShelfView: View {
                 openBook = nil
                 reload()
             }
+        }
+        .sheet(isPresented: $showCleanRules) {
+            CleanRulesView()
         }
         .confirmationDialog("确定删除？",
                             isPresented: Binding(get: { pendingDelete != nil },
