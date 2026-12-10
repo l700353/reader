@@ -24,6 +24,10 @@ struct ReaderApp: App {
                     .navigationBarTitleDisplayMode(.inline)
             }
             .tint(Color(red: 0.84, green: 0.47, blue: 0.24))
+            .onOpenURL { url in
+                // 从「文件」App / 分享菜单用「阅读」打开
+                ExternalFile.shared.pending = url
+            }
         }
     }
 }
