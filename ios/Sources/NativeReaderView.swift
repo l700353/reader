@@ -47,16 +47,20 @@ struct NativeReaderView: View {
 
     @ViewBuilder
     private func readerBody(size: CGSize) -> some View {
-        ZStack {
-            settings.theme.background.ignoresSafeArea()
-            pageContent(size: size)
-            headerFooterLayer
-            tapLayer
-            if showBars {
-                barsLayer
+        // 用 overlay 而不是 ZStack：
+        // ZStack 的高度由最大子视图决定，条件视图会让它收缩成半屏，
+        // 表现就是「顶栏跑到屏幕中间」「正文只占上半部分」。
+        pageContent(size: size)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(settings.theme.background)
+            .overlay { headerFooterLayer }
+            .overlay { tapLayer }
+            .overlay {
+                if showBars {
+                    barsLayer
+                }
             }
-        }
-        .animation(.easeOut(duration: 0.2), value: showBars)
+            .animation(.easeOut(duration: 0.2), value: showBars)
         .onChange(of: size) { _, newSize in
             guard newSize != lastSize, newSize.width > 0 else { return }
             lastSize = newSize
@@ -86,7 +90,7 @@ struct NativeReaderView: View {
                         PageTextView(text: pages[i].text, settings: settings)
                             .padding(.horizontal, settings.padding)
                             .padding(.vertical, verticalPadding(in: size))
-                            .frame(width: size.width, height: size.height)
+                            .frame(width: size.width, height: size.height, alignment: .topLeading)
                             .id(i)
                     }
                 }
