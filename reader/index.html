@@ -612,10 +612,12 @@ function saveProgress(){
   saveMeta();
 }
 
-/* 只写元数据。正文只在上传/导入时写一次，避免每翻一页就把整本书重新落盘 */
+/* 只写元数据，别每翻一页就把整本书重新落盘。
+   注意：SQLite 那边正文单独一张表，只更新元数据没问题；
+   但 IndexedDB 是「整条记录替换」，只写元数据会把正文抹掉 —— 所以浏览器上要带上 chapters。*/
 function saveMeta(){
   if(!cur) return Promise.resolve();
-  return dbPut({
+  const meta = {
     id: cur.id,
     title: cur.title,
     chapter: cur.chapter ?? curChapter,
@@ -624,7 +626,9 @@ function saveMeta(){
     lastRead: cur.lastRead ?? Date.now(),
     marks: cur.marks || [],
     chapterCount: cur.chapters ? cur.chapters.length : (cur.chapterCount || 0)
-  }).catch(()=>{});
+  };
+  if(nativeDB) return dbPut(meta).catch(()=>{});
+  return dbPut(Object.assign({}, cur, meta)).catch(()=>{});
 }
 
 function pageFraction(){
