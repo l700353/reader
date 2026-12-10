@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1688710497684,
+    "name": "排版：修补上条规则②",
+    "group": "排版",
+    "pattern": "。 ([\\d\\w、，•「」『』]{2,15})。 ",
+    "replacement": "。 $1，",
+    "scope": "",
+    "isEnabled": true,
+    "isRegex": true,
+    "timeoutMillisecond": 3000,
+    "order": 0
+  },
+  {
+    "id": 1688710497685,
+    "name": "修正：双引号",
+    "group": "标点",
+    "pattern": "“([^”]*)”",
+    "replacement": "「$1」",
+    "scope": "",
+    "isEnabled": true,
+    "isRegex": true,
+    "timeoutMillisecond": 3000,
+    "order": 1
+  },
+  {
+    "id": 1688710497686,
+    "name": "去除网址",
+    "group": "净化",
+    "pattern": "(https?://|www\\.)[\\w./?=&-]+",
+    "replacement": "",
+    "scope": "",
+    "isEnabled": true,
+    "isRegex": true,
+    "timeoutMillisecond": 3000,
+    "order": 2
+  }
+]
