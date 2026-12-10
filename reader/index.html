@@ -13,7 +13,7 @@
   :root{
     --bg:#ffffff; --fg:#1f1f21; --sub:#8a8a8e; --line:#e8e8ea; --accent:#c8763c;
     --card:#ffffff; --cover-bg:#eff0f4; --cover-fg:#c2c5cc; --cover-title:#b8322a;
-    --fs:19px; --lh:1.85; --indent:2em; --pad:22px;
+    --fs:19px; --lh:1.85; --ps:0.6em; --indent:2em; --pad:22px; --align:justify;
     --font:-apple-system,"PingFang SC","Songti SC",serif;
   }
   [data-theme="dark"]{
@@ -150,7 +150,7 @@
     font-size:var(--fs);line-height:var(--lh);text-align:justify;
     -webkit-column-gap:calc(var(--pad) * 2);column-gap:calc(var(--pad) * 2);
   }
-  #pages .sheet p{margin:0 0 .62em;text-indent:var(--indent);text-align:justify;
+  #pages .sheet p{margin:0 0 var(--ps);text-indent:var(--indent);text-align:var(--align);
     hanging-punctuation:allow-end;}
   #pages .sheet h2{font-size:calc(var(--fs) * 1.18);margin:0 0 .9em;text-indent:0;font-weight:600;letter-spacing:.5px;}
 
@@ -181,6 +181,12 @@
   .themes b{width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);}
   .themes b.sel{box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 0 0 2px var(--accent);}
   .seg{display:flex;gap:8px;}
+  .seg.mini{gap:7px;padding-top:2px;}
+  .seg.mini button{
+    font-size:12.5px;padding:8px 0;border-radius:8px;
+    background:color-mix(in srgb,var(--fg) 6%,transparent);color:var(--sub);
+  }
+  .seg.mini button.on{background:var(--accent);color:#fff;}
   .seg button{flex:1;font-size:13px;padding:9px 0;border-radius:9px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg);}
   .seg button.on{background:var(--accent);color:#fff;}
 
@@ -539,11 +545,26 @@
     </div>
 
     <div class="panel on" id="p-type">
-      <div class="row"><label>字号</label><input type="range" id="s-fs" min="15" max="30" step="1"><span class="v" id="v-fs">19</span></div>
-      <div class="row"><label>行距</label><input type="range" id="s-lh" min="14" max="26" step="1"><span class="v" id="v-lh">1.8</span></div>
-      <div class="row"><label>边距</label><input type="range" id="s-pad" min="8" max="48" step="2"><span class="v" id="v-pad">22</span></div>
+      <div class="row"><label>字号</label><input type="range" id="s-fs" min="15" max="32" step="1"><span class="v" id="v-fs">19</span></div>
+      <div class="row"><label>行距</label><input type="range" id="s-lh" min="12" max="26" step="1"><span class="v" id="v-lh">1.8</span></div>
+      <div class="row"><label>段距</label><input type="range" id="s-ps" min="0" max="18" step="1"><span class="v" id="v-ps">6</span></div>
+      <div class="row"><label>缩进</label><input type="range" id="s-ind" min="0" max="4" step="1"><span class="v" id="v-ind">2</span></div>
+      <div class="row"><label>边距</label><input type="range" id="s-pad" min="6" max="48" step="2"><span class="v" id="v-pad">22</span></div>
+
+      <div class="seg mini">
+        <button data-align="justify" class="on">两端对齐</button>
+        <button data-align="left">左对齐</button>
+      </div>
+
+      <div class="seg mini">
+        <button data-font="system" class="on">系统</button>
+        <button data-font="song">宋体</button>
+        <button data-font="kai">楷体</button>
+        <button data-font="hei">黑体</button>
+      </div>
+
       <div class="themes">
-        <b data-t="light" style="background:#f7f5f0"></b>
+        <b data-t="light" style="background:#ffffff"></b>
         <b data-t="sepia" style="background:#e8dcc4"></b>
         <b data-t="dark" style="background:#16181c"></b>
       </div>
@@ -776,15 +797,33 @@ function dbDel(id){
 
 /* ════════════════ 设置 ════════════════ */
 const SET_KEY = "reader-settings";
-const defaults = { fs:19, lh:1.85, pad:22, theme:"light", mode:"page" };
+const FONT_STACKS = {
+  system: '-apple-system, "PingFang SC", "Songti SC", serif',
+  song:   '"Songti SC", "STSong", serif',
+  kai:    '"Kaiti SC", "STKaiti", "KaiTi", serif',
+  hei:    '"PingFang SC", "Heiti SC", "Microsoft YaHei", sans-serif'
+};
+
+const defaults = {
+  fs: 19, lh: 1.85, ps: 6, ind: 2, pad: 22,
+  theme: "light", mode: "page",
+  align: "justify", font: "system"
+};
 let settings = Object.assign({}, defaults, JSON.parse(localStorage.getItem(SET_KEY) || "{}"));
 
 function applySettings(){
   const r = document.documentElement;
   r.style.setProperty("--fs", settings.fs + "px");
   r.style.setProperty("--lh", settings.lh);
+  r.style.setProperty("--ps", (settings.ps / 10) + "em");
+  r.style.setProperty("--indent", settings.ind + "em");
   r.style.setProperty("--pad", settings.pad + "px");
+  r.style.setProperty("--align", settings.align || "justify");
+  r.style.setProperty("--font", FONT_STACKS[settings.font] || FONT_STACKS.system);
   r.dataset.theme = settings.theme;
+
+  document.querySelectorAll(".seg button[data-align]").forEach(b => b.classList.toggle("on", b.dataset.align === (settings.align || "justify")));
+  document.querySelectorAll(".seg button[data-font]").forEach(b => b.classList.toggle("on", b.dataset.font === (settings.font || "system")));
 
   const bg = { light:"#f7f5f0", sepia:"#e8dcc4", dark:"#16181c" }[settings.theme] || "#f7f5f0";
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -795,6 +834,8 @@ function applySettings(){
 
   sFs.value = settings.fs; vFs.textContent = settings.fs;
   sLh.value = Math.round(settings.lh * 10); vLh.textContent = settings.lh.toFixed(1);
+  sPs.value = settings.ps; vPs.textContent = (settings.ps / 10).toFixed(1);
+  sInd.value = settings.ind; vInd.textContent = settings.ind;
   sPad.value = settings.pad; vPad.textContent = settings.pad;
 
   pagesEl.className = "mode-" + settings.mode;
@@ -1386,8 +1427,8 @@ pickerEl.addEventListener("change", async e => {
 /* ════════════════ 阅读器 ════════════════ */
 const $ = id => document.getElementById(id);
 const pagesEl = $("pages"), sheetEl = $("sheet"), readerEl = $("reader");
-const sFs = $("s-fs"), sLh = $("s-lh"), sPad = $("s-pad");
-const vFs = $("v-fs"), vLh = $("v-lh"), vPad = $("v-pad");
+const sFs = $("s-fs"), sLh = $("s-lh"), sPs = $("s-ps"), sInd = $("s-ind"), sPad = $("s-pad");
+const vFs = $("v-fs"), vLh = $("v-lh"), vPs = $("v-ps"), vInd = $("v-ind"), vPad = $("v-pad");
 
 let cur = null;
 let curChapter = 0;
@@ -1875,9 +1916,29 @@ tabs.forEach(t => {
   };
 });
 
-sFs.oninput = e => { const off = currentOffsetSafe(); settings.fs = +e.target.value; applySettings(); relayout(off); };
-sLh.oninput = e => { const off = currentOffsetSafe(); settings.lh = +e.target.value / 10; applySettings(); relayout(off); };
-sPad.oninput = e => { const off = currentOffsetSafe(); settings.pad = +e.target.value; applySettings(); relayout(off); };
+/* 滑杆拖拽时按 80ms 节流重排，避免每一像素都强制回流导致卡顿 */
+let sliderTimer = null;
+function sliderChange(mutate){
+  const off = currentOffsetSafe();
+  mutate();
+  applySettings();
+  clearTimeout(sliderTimer);
+  sliderTimer = setTimeout(() => relayout(off), 80);
+}
+
+sFs.oninput = e => sliderChange(() => { settings.fs = +e.target.value; });
+sLh.oninput = e => sliderChange(() => { settings.lh = +e.target.value / 10; });
+sPs.oninput = e => sliderChange(() => { settings.ps = +e.target.value; });
+sInd.oninput = e => sliderChange(() => { settings.ind = +e.target.value; });
+sPad.oninput = e => sliderChange(() => { settings.pad = +e.target.value; });
+
+/* 对齐 / 字体 */
+document.querySelectorAll(".seg button[data-align]").forEach(b => {
+  b.onclick = () => { settings.align = b.dataset.align; applySettings(); relayout(currentOffsetSafe()); };
+});
+document.querySelectorAll(".seg button[data-font]").forEach(b => {
+  b.onclick = () => { settings.font = b.dataset.font; applySettings(); relayout(currentOffsetSafe()); };
+});
 
 // 取当前位置；读不到时退回上次存进 cur 的偏移
 function currentOffsetSafe(){
