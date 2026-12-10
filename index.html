@@ -12,17 +12,17 @@
 <style>
   :root{
     --bg:#f7f5f0; --fg:#2b2b2b; --sub:#8a8a8a; --line:#e2ded6; --accent:#c8763c;
-    --card:#ffffff; --cover-bg:#eceef3; --cover-fg:#bfc3cc;
+    --card:#ffffff; --cover-bg:#eceef3; --cover-fg:#bfc3cc; --cover-title:#b03a2e;
     --fs:19px; --lh:1.85; --indent:2em; --pad:22px;
     --font:-apple-system,"PingFang SC","Songti SC",serif;
   }
   [data-theme="dark"]{
     --bg:#16181c; --fg:#c9cbcf; --sub:#6d7076; --line:#2a2d33; --accent:#d98b52;
-    --card:#1e2126; --cover-bg:#2b2f36; --cover-fg:#5b616b;
+    --card:#1e2126; --cover-bg:#2b2f36; --cover-fg:#5b616b; --cover-title:#e2836f;
   }
   [data-theme="sepia"]{
     --bg:#e8dcc4; --fg:#4a3f30; --sub:#8b7d68; --line:#d3c3a5; --accent:#a8632a;
-    --card:#efe5d2; --cover-bg:#e0d6bf; --cover-fg:#b0a48b;
+    --card:#efe5d2; --cover-bg:#e0d6bf; --cover-fg:#b0a48b; --cover-title:#9c3b2c;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--font);}
@@ -56,7 +56,17 @@
     display:flex;align-items:center;justify-content:center;
     background:var(--cover-bg);
   }
-  .book-cover span{font-size:27px;line-height:1;color:var(--cover-fg);font-weight:500;}
+  .book-cover span{
+    writing-mode:vertical-rl;
+    text-orientation:upright;
+    color:var(--cover-title);
+    font-weight:600;
+    line-height:1.1;
+    letter-spacing:.1em;
+    max-height:100%;
+    padding:7px 0;
+    overflow:hidden;
+  }
 
   .book-info{
     flex:1;min-width:0;padding-top:1px;
@@ -442,7 +452,7 @@ async function refreshShelf(){
     el.className = "book-row";
     const total = chapterCountOf(b);
     el.innerHTML = `
-      <div class="book-cover"><span>${escapeHTML(b.title.slice(0,1))}</span></div>
+      <div class="book-cover"><span style="font-size:${coverFontSize(b.title)}px">${escapeHTML(b.title)}</span></div>
       <div class="book-info">
         <div class="book-title">${escapeHTML(b.title)}</div>
         <div class="book-note">${statusText(b, total)}</div>
@@ -460,6 +470,18 @@ function statusText(b, total){
   const cur = (b.chapter || 0);
   if(!b.percent && !cur) return total + " 章未读";
   return `已读 ${cur + 1} / ${total} 章 · ${b.percent || 0}%`;
+}
+
+/* 封面竖排书名：字越多越小，尽量塞得进 58×76 的方块 */
+function coverFontSize(title){
+  const n = (title || "").length;
+  if(n <= 2) return 19;
+  if(n === 3) return 17;
+  if(n === 4) return 15;
+  if(n === 5) return 13.5;
+  if(n === 6) return 12;
+  if(n === 7) return 11;
+  return 10;
 }
 
 function chapterCountOf(b){
