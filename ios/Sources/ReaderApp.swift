@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import Network
 
 // ═══════════════════════════════════════════════════════════
 //  两种运行方式，改这一行切换：
@@ -10,12 +11,9 @@ import WebKit
 //
 //  true          = 启动时加载你托管在 GitHub Pages 上的网页。
 //                 优点：改完 push 上去，下次打开 App 就是新版，不用重装。
-//                 缺点：需要联网；Safari/WebView 的本地数据挂在那个域名下。
-//                 用的话把下面 remoteURL 换成你的地址。
 // ═══════════════════════════════════════════════════════════
 private let useRemote = false
 private let remoteURL = URL(string: "https://YOURNAME.github.io/reader/")!
-private let localURL  = URL(string: "app://local/index.html")!
 
 @main
 struct ReaderApp: App {
@@ -28,14 +26,146 @@ struct ReaderApp: App {
     }
 }
 
-/// 用 WKURLSchemeHandler 提供 app://local/... 的静态资源。
-/// 比 loadFileURL 好在：有一个稳定的 origin，IndexedDB / localStorage 才能可靠持久化。
+// MARK: - 资源定位
+
+enum WebAssets {
+
+    /// 资源在 bundle 里的位置随打包方式变化（"web/" 或 "Resources/web/"），
+    /// 逐个候选路径找，找不到再全盘兜底，避免装上去白屏。
+    static func locate(_ fileName: String) -> URL? {
+        let name = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension
+
+        for sub in ["web", "Resources/web", "Resources"] {
+            if let u = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: sub) {
+                return u
+            }
+        }
+        if let u = Bundle.main.url(forResource: name, withExtension: ext) { return u }
+
+        if let root = Bundle.main.resourceURL,
+           let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) {
+            for case let f as URL in e where f.lastPathComponent == fileName {
+                return f
+            }
+        }
+        return nil
+    }
+
+    static func mimeType(for ext: String) -> String {
+        switch ext.lowercased() {
+        case "html", "htm": return "text/html"
+        case "js", "mjs":   return "text/javascript"
+        case "css":         return "text/css"
+        case "json":        return "application/json"
+        case "png":         return "image/png"
+        case "jpg", "jpeg": return "image/jpeg"
+        case "svg":         return "image/svg+xml"
+        case "woff2":       return "font/woff2"
+        case "ttf":         return "font/ttf"
+        default:            return "application/octet-stream"
+        }
+    }
+}
+
+// MARK: - 极简本地 HTTP 服务器
+//
+// 为什么不直接用自定义 scheme 或 loadFileURL：
+//  · 自定义 scheme 下 WKWebView 的 IndexedDB / localStorage 受限，页面会「能开但存不住」，
+//    而且 task 被取消后再回调 didFinish 会抛异常直接崩 App；
+//  · file:// 的 origin 是 null，存储行为同样不可靠。
+//  只有真实 http origin，网页里的 IndexedDB 才和 Safari 里一样正常工作。
+
+final class LocalHTTPServer {
+
+    static let shared = LocalHTTPServer()
+
+    private var listener: NWListener?
+    private(set) var port: UInt16 = 0
+
+    /// 启动并等待端口就绪；返回 nil 表示失败
+    @discardableResult
+    func start() -> UInt16? {
+        if port != 0 { return port }
+
+        let params = NWParameters.tcp
+        params.allowLocalEndpointReuse = true
+        // 只绑回环地址：不触发「本地网络」权限提示，外部也访问不到
+        params.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: .any)
+
+        guard let l = try? NWListener(using: params) else { return nil }
+
+        let sem = DispatchSemaphore(value: 0)
+        l.stateUpdateHandler = { state in
+            switch state {
+            case .ready, .failed, .cancelled:
+                sem.signal()
+            default:
+                break
+            }
+        }
+        l.newConnectionHandler = { [weak self] conn in
+            self?.serve(conn)
+        }
+        l.start(queue: .global(qos: .userInitiated))
+
+        if sem.wait(timeout: .now() + 3) == .timedOut { return nil }
+        guard let p = l.port else { return nil }
+
+        listener = l
+        port = p.rawValue
+        return port
+    }
+
+    private func serve(_ conn: NWConnection) {
+        conn.start(queue: .global(qos: .userInitiated))
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 16_384) { [weak self] data, _, _, _ in
+            guard let self else { conn.cancel(); return }
+            guard let data, let request = String(data: data, encoding: .utf8) else {
+                conn.cancel(); return
+            }
+
+            // 只取请求行： "GET /index.html HTTP/1.1"
+            let firstLine = request.split(separator: "\r\n", maxSplits: 1).first.map(String.init) ?? ""
+            let parts = firstLine.split(separator: " ")
+            var path = (parts.count > 1) ? String(parts[1]) : "/"
+            if let q = path.firstIndex(of: "?") { path = String(path[..<q]) }
+            if path.isEmpty || path == "/" { path = "/index.html" }
+
+            let fileName = (path as NSString).lastPathComponent
+
+            guard let fileURL = WebAssets.locate(fileName),
+                  let body = try? Data(contentsOf: fileURL) else {
+                self.send(conn, status: "404 Not Found", mime: "text/plain", body: Data("not found".utf8))
+                return
+            }
+
+            let mime = WebAssets.mimeType(for: (fileName as NSString).pathExtension)
+            self.send(conn, status: "200 OK", mime: mime, body: body)
+        }
+    }
+
+    private func send(_ conn: NWConnection, status: String, mime: String, body: Data) {
+        var header = "HTTP/1.1 \(status)\r\n"
+        header += "Content-Type: \(mime); charset=utf-8\r\n"
+        header += "Content-Length: \(body.count)\r\n"
+        header += "Cache-Control: no-cache\r\n"
+        header += "Access-Control-Allow-Origin: *\r\n"
+        header += "Connection: close\r\n\r\n"
+
+        var out = Data(header.utf8)
+        out.append(body)
+
+        conn.send(content: out, completion: .contentProcessed { _ in conn.cancel() })
+    }
+}
+
+// MARK: - WebView
+
 struct ReaderWebView: UIViewRepresentable {
+
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-
-        // 让网页用起来像原生 App：允许内联媒体、允许 JS
-        config.setURLSchemeHandler(WebAssetHandler(), forURLScheme: "app")
         config.allowsInlineMediaPlayback = true
         config.defaultWebpagePreferences.allowsContentJavaScript = true
 
@@ -43,17 +173,17 @@ struct ReaderWebView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.isOpaque = false
-        webView.backgroundColor = .clear
+        webView.backgroundColor = UIColor(red: 0.969, green: 0.961, blue: 0.941, alpha: 1)
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
 
-        // 想用「工作台 → 浏览器 → 检查器」调样式时打开
         if #available(iOS 16.4, *) {
             webView.isInspectable = true
         }
 
-        webView.load(URLRequest(url: useRemote ? remoteURL : localURL))
-        context.coordinator.webView = webView
+        context.coordinator.attach(webView)
+        context.coordinator.loadStart()
+
         return webView
     }
 
@@ -62,19 +192,79 @@ struct ReaderWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        weak var webView: WKWebView?
 
-        /// 远程模式没网时自动退回内置版本，不至于打开是白屏
+        private weak var webView: WKWebView?
+        private var triedFallback = false
+
+        func attach(_ v: WKWebView) { webView = v }
+
+        func loadStart() {
+            guard let webView else { return }
+
+            if useRemote {
+                webView.load(URLRequest(url: remoteURL))
+                return
+            }
+
+            if let port = LocalHTTPServer.shared.start(),
+               let url = URL(string: "http://127.0.0.1:\(port)/index.html") {
+                webView.load(URLRequest(url: url))
+            } else {
+                loadFileFallback()
+            }
+        }
+
+        /// 本地服务器起不来时的退路：直接读文件（存储可能受限，但至少能打开）
+        private func loadFileFallback() {
+            guard let webView else { return }
+            guard let file = WebAssets.locate("index.html") else {
+                showFatal("<h3>找不到内置网页</h3><p>index.html 没有被打包进 App。</p>")
+                return
+            }
+            webView.loadFileURL(file, allowingReadAccessTo: file.deletingLastPathComponent())
+        }
+
+        private func showFatal(_ html: String) {
+            let page = """
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <body style="font:16px -apple-system;padding:40px 24px;color:#333;background:#f7f5f0;line-height:1.7">
+            \(html)
+            </body>
+            """
+            webView?.loadHTMLString(page, baseURL: nil)
+        }
+
+        // MARK: 加载失败处理
+
         func webView(_ webView: WKWebView,
                      didFailProvisionalNavigation navigation: WKNavigation!,
                      withError error: Error) {
-            guard useRemote, webView.url?.scheme != "app" else { return }
-            webView.load(URLRequest(url: localURL))
+            let ns = error as NSError
+            // 用户主动取消（比如快速返回）不算错误
+            if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled { return }
+
+            if useRemote && !triedFallback {
+                triedFallback = true
+                webView.load(URLRequest(url: remoteURL.deletingLastPathComponent()))
+                return
+            }
+            if !triedFallback {
+                triedFallback = true
+                loadFileFallback()
+                return
+            }
+            showFatal("<h3>页面加载失败</h3><p>\(ns.localizedDescription)</p><p style='color:#888;font-size:13px'>code: \(ns.code)</p>")
         }
 
-        /// 网页里的 <input type="file"> 走系统文件选择器。
-        /// 注意：这个 delegate 方法是 iOS 18.4 才引入的；
-        /// 更早的系统上 WKWebView 会自己弹文档选择器，不需要我们处理。
+        func webView(_ webView: WKWebView,
+                     didFail navigation: WKNavigation!,
+                     withError error: Error) {
+            let ns = error as NSError
+            if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled { return }
+        }
+
+        // MARK: 文件选择
+
         @available(iOS 18.4, *)
         func webView(_ webView: WKWebView,
                      runOpenPanelWith parameters: WKOpenPanelParameters,
@@ -90,8 +280,10 @@ struct ReaderWebView: UIViewRepresentable {
     }
 }
 
-/// 把 UIDocumentPicker 的 result 回传给最近一次打开的 panel
+// MARK: - 文档选择器桥接
+
 final class PickerProxy: NSObject, UIDocumentPickerDelegate {
+
     static let shared = PickerProxy()
     private var completion: (([URL]?) -> Void)?
 
@@ -117,78 +309,6 @@ final class PickerProxy: NSObject, UIDocumentPickerDelegate {
             .first { $0.activationState == .foregroundActive }
         var vc = scene?.windows.first { $0.isKeyWindow }?.rootViewController
         while let presented = vc?.presentedViewController { vc = presented }
-        return vc
-    }
-}
-
-/// app://local/xxx  →  App Bundle 里 Resources/web/xxx
-final class WebAssetHandler: NSObject, WKURLSchemeHandler {
-    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        guard let url = task.request.url else {
-            task.didFailWithError(NSError(domain: "Reader", code: 400))
-            return
-        }
-
-        var path = url.path
-        if path.isEmpty || path == "/" { path = "/index.html" }
-        let file = (path as NSString).lastPathComponent
-
-        guard let fileURL = Self.locate(file) else {
-            task.didFailWithError(NSError(domain: "Reader", code: 404))
-            return
-        }
-
-        do {
-            let data = try Data(contentsOf: fileURL)
-            let ext = (file as NSString).pathExtension
-            let response = URLResponse(url: url,
-                                       mimeType: Self.mimeType(for: ext),
-                                       expectedContentLength: data.count,
-                                       textEncodingName: "utf-8")
-            task.didReceive(response)
-            task.didReceive(data)
-            task.didFinish()
-        } catch {
-            task.didFailWithError(error)
-        }
-    }
-
-    /// 资源在 bundle 里的位置随打包方式变化（"web/" 或 "Resources/web/"），
-    /// 逐个候选路径找，找不到再全盘兜底，避免装上去白屏。
-    private static func locate(_ file: String) -> URL? {
-        let name = (file as NSString).deletingPathExtension
-        let ext = (file as NSString).pathExtension
-        for sub in ["web", "Resources/web", "Resources"] {
-            if let u = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: sub) {
-                return u
-            }
-        }
-        if let u = Bundle.main.url(forResource: name, withExtension: ext) { return u }
-        if let root = Bundle.main.resourceURL,
-           let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) {
-            for case let f as URL in e where f.lastPathComponent == file {
-                return f
-            }
-        }
-        return nil
-    }
-
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
-        // 单文件资源，无需中断
-    }
-
-    private static func mimeType(for ext: String) -> String {
-        switch ext.lowercased() {
-        case "html", "htm": return "text/html"
-        case "js", "mjs":   return "text/javascript"
-        case "css":         return "text/css"
-        case "json":        return "application/json"
-        case "png":         return "image/png"
-        case "jpg", "jpeg": return "image/jpeg"
-        case "svg":         return "image/svg+xml"
-        case "woff2":       return "font/woff2"
-        case "ttf":         return "font/ttf"
-        default:            return "application/octet-stream"
-        }
+        return vc ?? scene?.windows.first?.rootViewController
     }
 }
