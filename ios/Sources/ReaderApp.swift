@@ -132,18 +132,15 @@ final class WebAssetHandler: NSObject, WKURLSchemeHandler {
         var path = url.path
         if path.isEmpty || path == "/" { path = "/index.html" }
         let file = (path as NSString).lastPathComponent
-        let fileName = (file as NSString).deletingPathExtension
-        let ext = (file as NSString).pathExtension
 
-        guard let fileURL = Bundle.main.url(forResource: fileName,
-                                            withExtension: ext,
-                                            subdirectory: "web") else {
+        guard let fileURL = Self.locate(file) else {
             task.didFailWithError(NSError(domain: "Reader", code: 404))
             return
         }
 
         do {
             let data = try Data(contentsOf: fileURL)
+            let ext = (file as NSString).pathExtension
             let response = URLResponse(url: url,
                                        mimeType: Self.mimeType(for: ext),
                                        expectedContentLength: data.count,
@@ -154,6 +151,26 @@ final class WebAssetHandler: NSObject, WKURLSchemeHandler {
         } catch {
             task.didFailWithError(error)
         }
+    }
+
+    /// 资源在 bundle 里的位置随打包方式变化（"web/" 或 "Resources/web/"），
+    /// 逐个候选路径找，找不到再全盘兜底，避免装上去白屏。
+    private static func locate(_ file: String) -> URL? {
+        let name = (file as NSString).deletingPathExtension
+        let ext = (file as NSString).pathExtension
+        for sub in ["web", "Resources/web", "Resources"] {
+            if let u = Bundle.main.url(forResource: name, withExtension: ext, subdirectory: sub) {
+                return u
+            }
+        }
+        if let u = Bundle.main.url(forResource: name, withExtension: ext) { return u }
+        if let root = Bundle.main.resourceURL,
+           let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) {
+            for case let f as URL in e where f.lastPathComponent == file {
+                return f
+            }
+        }
+        return nil
     }
 
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
