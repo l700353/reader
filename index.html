@@ -327,6 +327,46 @@
   }
   #confirmbox .mbtns .danger{background:#d9534f;border-color:#d9534f;color:#fff;font-weight:500;}
 
+  /* 规则编辑视图 */
+  #clean-editor{
+    position:absolute;inset:0;background:var(--bg);z-index:2;
+    display:none;flex-direction:column;
+  }
+  #clean-editor.on{display:flex;}
+  #clean-editor .ch{
+    display:flex;align-items:center;gap:10px;
+    padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;
+    border-bottom:1px solid var(--line);
+  }
+  #clean-editor .etitle{flex:1;text-align:center;font-size:17px;font-weight:600;color:var(--fg);}
+  #clean-editor .savebtn{color:var(--accent);font-size:16px;font-weight:500;padding:6px 8px;}
+
+  .fgroup{padding:22px 18px 0;}
+  .fgroup .flabel{font-size:12.5px;color:#c0392b;margin-bottom:7px;letter-spacing:.3px;}
+  .fgroup .finput{
+    display:block;width:100%;border:none;border-bottom:1px solid var(--line);
+    background:transparent;color:var(--fg);font-size:17px;font-family:inherit;
+    padding:4px 0 10px;outline:none;resize:none;line-height:1.5;
+  }
+  .fgroup .finput:focus{border-bottom-color:var(--accent);}
+  .fgroup textarea.finput{
+    font-family:ui-monospace,Menlo,monospace;font-size:15px;
+  }
+  .fgroup .finput::placeholder{color:color-mix(in srgb,var(--sub) 75%,transparent);font-size:15.5px;}
+
+  .fcheck{display:flex;align-items:center;gap:10px;padding:18px 18px 0;font-size:16px;color:var(--fg);}
+  .fcheck input{
+    width:22px;height:22px;flex:none;border-radius:4px;appearance:none;-webkit-appearance:none;
+    border:1.8px solid color-mix(in srgb,var(--fg) 28%,transparent);position:relative;background:transparent;
+  }
+  .fcheck input:checked{background:#d9534f;border-color:#d9534f;}
+  .fcheck input:checked::after{
+    content:"";position:absolute;left:6.5px;top:2.5px;width:5px;height:10px;
+    border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
+  }
+  .cbox-row{display:flex;gap:6px;padding:16px 10px 0;}
+  .cbox-row .fcheck{padding:0 10px;flex:1;}
+
   /* 输入弹窗（替代 iOS 上不可用的 prompt） */
   #urlinput{
     position:fixed;inset:0;z-index:80;display:none;
@@ -510,20 +550,66 @@
   </div>
 
   <!-- 编辑视图 -->
-  <div class="cb" id="clean-editor" style="display:none">
-    <div class="rform">
-      <label class="fl">名称<input id="e-name" placeholder="比如：去广告"></label>
-      <label class="fl">分组<input id="e-group" placeholder="比如：排版 / 标点（可留空）"></label>
-      <label class="fl">正则表达式<input id="e-pattern" placeholder="例如：本章未完.*?请收藏" autocapitalize="off" autocorrect="off"></label>
-      <label class="fl">替换为<input id="e-replace" placeholder="留空表示删除匹配到的内容"></label>
-      <div class="erow">
-        <button id="e-save" class="primary">保存</button>
-        <button id="e-cancel">取消</button>
+  <div id="clean-editor">
+    <div class="ch">
+      <button id="e-back" aria-label="返回">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="etitle">替换规则编辑</div>
+      <button id="e-save" class="savebtn">保存</button>
+    </div>
+
+    <div class="cb">
+      <div class="fgroup">
+        <div class="flabel">替换规则名称</div>
+        <input class="finput" id="e-name" placeholder="比如：修正双引号">
       </div>
+
+      <div class="fgroup">
+        <div class="flabel">分组</div>
+        <input class="finput" id="e-group" placeholder="比如：排版 / 标点">
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel">替换规则</div>
+        <textarea class="finput" id="e-pattern" rows="2" placeholder="本章未完.*?请收藏" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      </div>
+
+      <label class="fcheck">
+        <input type="checkbox" id="e-regex" checked>
+        <span>使用正则表达式</span>
+      </label>
+
+      <div class="fgroup">
+        <div class="flabel">替换为</div>
+        <input class="finput" id="e-replace" placeholder="留空表示删除匹配到的内容">
+      </div>
+
+      <div class="cbox-row">
+        <label class="fcheck"><input type="checkbox" id="e-title"><span>作用于标题</span></label>
+        <label class="fcheck"><input type="checkbox" id="e-content" checked><span>作用于正文</span></label>
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel">替换范围</div>
+        <input class="finput" id="e-include" placeholder="选填，只对这些书名生效">
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel">排除范围</div>
+        <input class="finput" id="e-exclude" placeholder="选填，跳过这些书名">
+      </div>
+
+      <div class="fgroup">
+        <div class="flabel">超时毫秒数</div>
+        <input class="finput" id="e-timeout" type="number" inputmode="numeric" value="3000">
+      </div>
+
       <p class="rtip">
-        正则示例：<br>
-        · 删广告 → <code>本章未完.*?请收藏</code>，替换留空<br>
-        · 换引号 → <code>“([^”]*)”</code> → <code>「$1」</code>
+        示例：<br>
+        · 删广告 → <code>本章未完.*?请收藏</code>，替换留空，勾「作用于正文」<br>
+        · 换引号 → <code>“([^”]*)”</code> → <code>「$1」</code><br>
+        · 标题清理 → 勾「作用于标题」，正文那条别勾
       </p>
     </div>
   </div>
@@ -864,13 +950,36 @@ let editingIndex = -1;
 
 function saveCleanRules(){ localStorage.setItem(CLEAN_KEY, JSON.stringify(cleanRules)); }
 
-/** 把规则逐条作用到文本。正则写错就跳过，不影响阅读 */
-function applyClean(text){
+/** 把规则作用到文本。
+ *  kind: "title" 章节标题 / "content" 正文段落
+ *  每条规则自己决定作用在哪、只对哪些书生效。正则写错就跳过。 */
+function applyClean(text, kind){
   if(!cleanRules.length || !text) return text;
+
+  const bookName = cur ? (cur.title || "") : "";
   let out = text;
+
   for(const r of cleanRules){
     if(!r.enabled || !r.pattern) continue;
-    try{ out = out.replace(new RegExp(r.pattern, "g"), r.replace || ""); }catch(e){}
+
+    if(kind === "title" && !r.scopeTitle) continue;
+    if(kind === "content" && r.scopeContent === false) continue;
+
+    if(r.include && bookName && !bookName.includes(r.include)) continue;
+    if(r.exclude && bookName && bookName.includes(r.exclude)) continue;
+
+    // 太长的文本跳过，避免正则把主线程卡死
+    if(out.length > 400000) continue;
+
+    try{
+      if(r.useRegex === false){
+        // 纯文本替换
+        if(r.replace) out = out.split(r.pattern).join(r.replace);
+        else out = out.split(r.pattern).join("");
+      }else{
+        out = out.replace(new RegExp(r.pattern, "g"), r.replace || "");
+      }
+    }catch(e){ /* 正则无效，忽略这条 */ }
   }
   return out;
 }
@@ -893,7 +1002,14 @@ function normalizeRule(raw){
     group,
     pattern: String(pattern),
     replace: String(raw.replacement !== undefined ? raw.replacement : (raw.replace || "")),
-    enabled: raw.isEnabled !== undefined ? !!raw.isEnabled : (raw.enabled !== false)
+    enabled: raw.isEnabled !== undefined ? !!raw.isEnabled : (raw.enabled !== false),
+    // legado 里 scope 是位掩码；这里换成两个独立开关，更好理解
+    useRegex: raw.useRegex !== false && raw.isRegex !== false,
+    scopeTitle: raw.scopeTitle === true || (raw.scope & 2) === 2,
+    scopeContent: raw.scopeContent !== false,
+    include: String(raw.include || ""),
+    exclude: String(raw.exclude || ""),
+    timeout: Number(raw.timeout || raw.timeoutMillisecond || 3000)
   };
 }
 
@@ -949,27 +1065,41 @@ function updateSelText(){
 /* ── 编辑 ── */
 function openEditor(i){
   editingIndex = i;
-  const r = i >= 0 ? cleanRules[i] : { name: "", group: "", pattern: "", replace: "" };
+  const r = i >= 0 ? cleanRules[i]
+    : { name:"", group:"", pattern:"", replace:"", useRegex:true,
+        scopeTitle:false, scopeContent:true, include:"", exclude:"", timeout:3000 };
+
   document.getElementById("e-name").value = r.name || "";
   document.getElementById("e-group").value = r.group || "";
   document.getElementById("e-pattern").value = r.pattern || "";
   document.getElementById("e-replace").value = r.replace || "";
-  document.getElementById("clean-body").style.display = "none";
-  document.getElementById("clean-editor").style.display = "block";
-  document.getElementById("clean-foot").style.display = "none";
+  document.getElementById("e-regex").checked = r.useRegex !== false;
+  document.getElementById("e-title").checked = !!r.scopeTitle;
+  document.getElementById("e-content").checked = r.scopeContent !== false;
+  document.getElementById("e-include").value = r.include || "";
+  document.getElementById("e-exclude").value = r.exclude || "";
+  document.getElementById("e-timeout").value = r.timeout || 3000;
+
+  document.getElementById("clean-editor").classList.add("on");
 }
 
 function closeEditor(){
   editingIndex = -1;
-  document.getElementById("clean-body").style.display = "block";
-  document.getElementById("clean-editor").style.display = "none";
-  document.getElementById("clean-foot").style.display = "flex";
+  document.getElementById("clean-editor").classList.remove("on");
 }
 
 document.getElementById("e-save").onclick = () => {
   const pattern = document.getElementById("e-pattern").value.trim();
-  if(!pattern){ toast("正则表达式不能为空"); return; }
-  try { new RegExp(pattern); } catch(e){ toast("正则写错了：" + e.message, 3000); return; }
+  if(!pattern){ toast("替换规则不能为空"); return; }
+
+  const useRegex = document.getElementById("e-regex").checked;
+  const scopeTitle = document.getElementById("e-title").checked;
+  const scopeContent = document.getElementById("e-content").checked;
+
+  if(useRegex){
+    try { new RegExp(pattern); } catch(e){ toast("正则写错了：" + e.message, 3000); return; }
+  }
+  if(!scopeTitle && !scopeContent){ toast("至少要勾选「作用于标题」或「作用于正文」"); return; }
 
   const rule = {
     id: editingIndex >= 0 ? cleanRules[editingIndex].id : "r" + Date.now().toString(36),
@@ -977,16 +1107,21 @@ document.getElementById("e-save").onclick = () => {
     group: document.getElementById("e-group").value.trim(),
     pattern,
     replace: document.getElementById("e-replace").value,
-    enabled: editingIndex >= 0 ? cleanRules[editingIndex].enabled : true
+    enabled: editingIndex >= 0 ? cleanRules[editingIndex].enabled : true,
+    useRegex, scopeTitle, scopeContent,
+    include: document.getElementById("e-include").value.trim(),
+    exclude: document.getElementById("e-exclude").value.trim(),
+    timeout: Number(document.getElementById("e-timeout").value) || 3000
   };
 
-  if(editingIndex >= 0) cleanRules[editingIndex] = rule;
+  const wasEditing = editingIndex >= 0;
+  if(wasEditing) cleanRules[editingIndex] = rule;
   else cleanRules.unshift(rule);
 
   saveCleanRules(); closeEditor(); renderRules(); rerenderIfOpen();
-  toast(editingIndex >= 0 ? "已保存" : "规则已添加");
+  toast(wasEditing ? "已保存" : "规则已添加");
 };
-document.getElementById("e-cancel").onclick = closeEditor;
+document.getElementById("e-back").onclick = closeEditor;
 
 /* ── 开关面板 ── */
 document.getElementById("mi-clean").onclick = () => {
@@ -1325,8 +1460,8 @@ function renderChapter(idx, offset = 0, keepOffset = false){
   curChapter = Math.max(0, Math.min(idx, cur.chapters.length - 1));
   const ch = cur.chapters[curChapter];
 
-  const paras = ch.content.split(/\n+/).map(s => applyClean(s.trim())).filter(Boolean);
-  sheetEl.innerHTML = `<h2>${escapeHTML(applyClean(ch.title))}</h2>` +
+  const paras = ch.content.split(/\n+/).map(s => applyClean(s.trim(), "content")).filter(Boolean);
+  sheetEl.innerHTML = `<h2>${escapeHTML(applyClean(ch.title, "title"))}</h2>` +
     (paras.length ? paras.map(p => `<p>${escapeHTML(p)}</p>`).join("") : "<p>（本章无内容）</p>");
 
   layoutColumns();
