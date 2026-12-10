@@ -1749,9 +1749,12 @@ function renderChapter(idx, offset = 0, keepOffset = false){
   curChapter = Math.max(0, Math.min(idx, cur.chapters.length - 1));
   const ch = cur.chapters[curChapter];
 
-  const paras = ch.content.split(/\n+/).map(s => applyClean(s.trim(), "content")).filter(Boolean);
+  const raw = ch.content || "";
+  const paras = raw.split(/\n+/).map(s => applyClean(s.trim(), "content")).filter(Boolean);
   sheetEl.innerHTML = `<h2>${escapeHTML(applyClean(ch.title, "title"))}</h2>` +
-    (paras.length ? paras.map(p => `<p>${escapeHTML(p)}</p>`).join("") : "<p>（本章无内容）</p>");
+    (paras.length
+      ? paras.map(p => `<p>${escapeHTML(p)}</p>`).join("")
+      : '<p style="text-align:center;color:var(--sub);text-indent:0;margin-top:2em;">这一章没有正文<br><span style="font-size:.85em">可能是一个卷标题，点下一章继续读</span></p>');
 
   layoutColumns();
 
@@ -2041,7 +2044,13 @@ function buildTOC(){
 
   list.querySelectorAll("[data-ch]").forEach(el => {
     el.onclick = () => {
-      renderChapter(+el.dataset.ch, 0);
+      const idx = +el.dataset.ch;
+      if(idx === curChapter){
+        toast("就在这一章");
+        closeTOC();
+        return;
+      }
+      renderChapter(idx, 0);
       buildTOC();
       closeTOC();
       saveProgress();
