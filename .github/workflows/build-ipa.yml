@@ -67,6 +67,24 @@ jobs:
           rm -rf build/Payload build/Reader.ipa
           mkdir -p build/Payload
           cp -R "$APP_PATH" build/Payload/
+
+          # ── 关键 ────────────────────────────────────────────────
+          # 先做一次 ad-hoc 签名。目的不是让它能装，而是给二进制补上
+          # LC_CODE_SIGNATURE 槽位 —— 第三方签名工具（ESign / LCSign 等）
+          # 需要这个槽位才能替换签名。少了它，工具会签出一个「没有签名」的包，
+          # iOS 安装时直接报「无法安装」。
+          codesign --force --sign - --timestamp=none build/Payload/Reader.app
+          echo "--- 签名信息 ---"
+          codesign -dv build/Payload/Reader.app 2>&1 | head -12 || true
+
+          echo "--- 校验签名槽位 ---"
+          if otool -l build/Payload/Reader.app/Reader | grep -q LC_CODE_SIGNATURE; then
+            echo "LC_CODE_SIGNATURE 已存在 ✓"
+          else
+            echo "::error::签名槽位仍然缺失"
+            exit 1
+          fi
+
           cd build
           zip -qry Reader.ipa Payload
           ls -lh Reader.ipa
