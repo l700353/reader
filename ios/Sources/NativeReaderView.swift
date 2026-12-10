@@ -86,6 +86,7 @@ struct NativeReaderView: View {
     private func pageItems(size: CGSize) -> some View {
         ForEach(pages.indices, id: \.self) { i in
             PageTextView(text: pages[i].text, settings: settings)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.horizontal, settings.padding)
                 .padding(.vertical, verticalPadding(in: size))
                 .tag(i)
@@ -150,10 +151,12 @@ struct NativeReaderView: View {
     }
 
     private var barsLayer: some View {
-        ZStack {
-            topBar.frame(maxHeight: .infinity, alignment: .top)
-            bottomBar.frame(maxHeight: .infinity, alignment: .bottom)
+        VStack(spacing: 0) {
+            topBar
+            Spacer(minLength: 0)
+            bottomBar
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .transition(.opacity)
     }
 
@@ -331,8 +334,15 @@ struct PageTextView: UIViewRepresentable {
         tv.backgroundColor = .clear
         tv.textContainerInset = .zero
         tv.textContainer.lineFragmentPadding = 0
+        tv.textContainer.widthTracksTextView = true
+        tv.textContainer.heightTracksTextView = true
         tv.isSelectable = true
         tv.dataDetectorTypes = []
+        // 不参与 SwiftUI 的尺寸推导，交给外层 frame 决定
+        tv.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        tv.setContentHuggingPriority(.defaultLow, for: .vertical)
+        tv.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        tv.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         return tv
     }
 
@@ -353,7 +363,7 @@ struct PageTextView: UIViewRepresentable {
         var attrs: [NSAttributedString.Key: Any] = [
             .font: font,
             .paragraphStyle: style,
-            .foregroundColor: UIColor(settings.theme.foreground)
+            .foregroundColor: settings.theme.uiForeground
         ]
         if settings.letterSpacing != 0 {
             attrs[.kern] = settings.letterSpacing / 10
