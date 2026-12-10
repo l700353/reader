@@ -59,7 +59,7 @@ if command -v xcodegen >/dev/null 2>&1; then
     echo "已安装：$(xcodegen --version 2>&1 | head -1)"
 else
     echo "下载二进制…"
-    curl -sL -o /tmp/xg.zip \
+    curl --noproxy '*' -sL -o /tmp/xg.zip \
         https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
     unzip -q -o /tmp/xg.zip -d /tmp/xg
     mkdir -p "$HOME/bin"
@@ -81,11 +81,11 @@ echo ""
 echo "==> 5/5 准备代码"
 if [ -d "$HOME/reader/.git" ]; then
     cd "$HOME/reader"
-    git fetch --depth 1 origin main -q 2>/dev/null || git fetch origin main -q
+    git -c http.proxy= -c https.proxy= fetch --depth 1 origin main -q 2>/dev/null || git -c http.proxy= -c https.proxy= fetch origin main -q
     git reset --hard origin/main -q
     echo "已更新到 $(git rev-parse --short HEAD)"
 else
-    git clone --depth 1 https://github.com/l700353/reader.git "$HOME/reader"
+    git -c http.proxy= -c https.proxy= clone --depth 1 https://github.com/l700353/reader.git "$HOME/reader"
     cd "$HOME/reader"
     echo "已克隆 $(git rev-parse --short HEAD)"
 fi
