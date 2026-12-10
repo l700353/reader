@@ -1,0 +1,64 @@
+name: Build IPA
+
+# 在 GitHub 网页上点 "Run workflow" 就能出包，不需要任何本地环境
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    # GitHub 提供的 macOS 机器，自带 Xcode
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 取代码
+        uses: actions/checkout@v4
+
+      - name: 把网页装进 App 资源目录
+        run: |
+          mkdir -p ios/Resources/web
+          cp reader/index.html ios/Resources/web/index.html
+          echo "--- 资源清单 ---"
+          ls -la ios/Resources/web/
+
+      - name: 安装 xcodegen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: |
+          cd ios
+          xcodegen generate
+          ls -la
+
+      - name: 编译（不签名）
+        run: |
+          cd ios
+          xcodebuild archive \
+            -project Reader.xcodeproj \
+            -scheme Reader \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Reader.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            | tail -60
+
+      - name: 打包成 .ipa
+        run: |
+          cd ios
+          mkdir -p build/Payload
+          cp -R build/Reader.xcarchive/Products/Applications/Reader.app build/Payload/
+          cd build
+          zip -qry Reader.ipa Payload
+          ls -lh Reader.ipa
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reader-ipa
+          path: ios/build/Reader.ipa
+          retention-days: 30
