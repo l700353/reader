@@ -151,6 +151,23 @@ final class ReaderSettings: ObservableObject {
         }
 
         var secondary: Color { foreground.opacity(0.55) }
+
+        /// UITextView / NSAttributedString 用，直接给 UIColor 更可靠
+        var uiForeground: UIColor {
+            switch self {
+            case .light: return UIColor(red: 0.12, green: 0.12, blue: 0.13, alpha: 1)
+            case .sepia: return UIColor(red: 0.29, green: 0.25, blue: 0.19, alpha: 1)
+            case .dark:  return UIColor(red: 0.79, green: 0.80, blue: 0.81, alpha: 1)
+            }
+        }
+
+        var uiBackground: UIColor {
+            switch self {
+            case .light: return .white
+            case .sepia: return UIColor(red: 0.91, green: 0.86, blue: 0.77, alpha: 1)
+            case .dark:  return UIColor(red: 0.086, green: 0.094, blue: 0.11, alpha: 1)
+            }
+        }
     }
 
     private init() {
