@@ -19,10 +19,25 @@ private let remoteURL = URL(string: "https://YOURNAME.github.io/reader/")!
 struct ReaderApp: App {
     var body: some Scene {
         WindowGroup {
-            ReaderWebView()
-                .ignoresSafeArea()
-                .preferredColorScheme(nil)
+            NavigationStack {
+                ShelfView()
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+            .tint(Color(red: 0.84, green: 0.47, blue: 0.24))
         }
+    }
+}
+
+/// 阅读页：原生壳 + WebView 正文
+struct ReaderHost: View {
+
+    let book: BookMeta
+    let onClose: () -> Void
+
+    var body: some View {
+        ReaderWebView(bookId: book.id, onClose: onClose)
+            .ignoresSafeArea()
+            .background(ReaderSettings.shared.theme.background)
     }
 }
 
@@ -190,6 +205,14 @@ final class LocalHTTPServer {
 
 struct ReaderWebView: UIViewRepresentable {
 
+    let bookId: String?
+    let onClose: (() -> Void)?
+
+    init(bookId: String? = nil, onClose: (() -> Void)? = nil) {
+        self.bookId = bookId
+        self.onClose = onClose
+    }
+
     func makeUIView(context: Context) -> WKWebView {
         BookStore.shared.open()
 
@@ -203,6 +226,7 @@ struct ReaderWebView: UIViewRepresentable {
                                               injectionTime: .atDocumentStart,
                                               forMainFrameOnly: true))
         controller.add(context.coordinator, name: "db")
+        controller.add(context.coordinator, name: "ui")
         config.userContentController = controller
 
         let webView = WKWebView(frame: .zero, configuration: config)
@@ -217,6 +241,8 @@ struct ReaderWebView: UIViewRepresentable {
             webView.isInspectable = true
         }
 
+        context.coordinator.onClose = onClose
+        context.coordinator.bookId = bookId
         context.coordinator.attach(webView)
         context.coordinator.loadStart()
 
@@ -263,11 +289,24 @@ struct ReaderWebView: UIViewRepresentable {
 
         private weak var webView: WKWebView?
         private var triedFallback = false
+        var onClose: (() -> Void)?
+        var bookId: String?
 
         // MARK: SQLite 桥
 
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
+
+            if message.name == "ui" {
+                // 网页里点了「书架」
+                if let d = message.body as? [String: Any],
+                   let action = d["action"] as? String,
+                   action == "close" {
+                    DispatchQueue.main.async { self.onClose?() }
+                }
+                return
+            }
+
             guard message.name == "db" else { return }
             guard let raw = message.body as? String,
                   let data = raw.data(using: .utf8),
@@ -310,11 +349,16 @@ struct ReaderWebView: UIViewRepresentable {
             }
 
             if let port = LocalHTTPServer.shared.start(),
-               let url = URL(string: "http://127.0.0.1:\(port)/index.html") {
-                webView.load(URLRequest(url: url))
-            } else {
-                loadFileFallback()
+               var comps = URLComponents(string: "http://127.0.0.1:\(port)/index.html") {
+                if let bookId, !bookId.isEmpty {
+                    comps.queryItems = [URLQueryItem(name: "book", value: bookId)]
+                }
+                if let url = comps.url {
+                    webView.load(URLRequest(url: url))
+                    return
+                }
             }
+            loadFileFallback()
         }
 
         /// 本地服务器起不来时的退路：直接读文件（存储可能受限，但至少能打开）
