@@ -26,6 +26,9 @@ targets:
       - path: Resources/web
         type: folder
 
+    dependencies:
+      - sdk: libsqlite3.tbd
+
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.reader.app      # ← 改成你自己的
