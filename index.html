@@ -498,13 +498,13 @@ function newestChapterText(b){
 /* 封面竖排书名：字越多越小，尽量塞得进 58×76 的方块 */
 function coverFontSize(title){
   const n = (title || "").length;
-  if(n <= 2) return 20;
-  if(n === 3) return 17;
-  if(n === 4) return 15;
-  if(n === 5) return 13;
-  if(n === 6) return 11.5;
-  if(n === 7) return 10.5;
-  return 9.5;
+  if(n <= 2) return 24;
+  if(n === 3) return 21;
+  if(n === 4) return 18;
+  if(n === 5) return 15.5;
+  if(n === 6) return 13;
+  if(n === 7) return 11.5;
+  return 10.5;
 }
 
 function chapterCountOf(b){
@@ -904,6 +904,12 @@ function hideBars(hide){
 async function openBook(id){
   cur = await dbGet(id);
   if(!cur) return;
+
+  // 老数据没有「最新章节」字段：打开时补一次并落库
+  if(!cur.lastChapterOfBook && cur.chapters && cur.chapters.length){
+    cur.lastChapterOfBook = cur.chapters[cur.chapters.length - 1].title;
+    saveMeta();
+  }
 
   $("rtitle").textContent = cur.title;
   readerEl.classList.add("on");
