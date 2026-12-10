@@ -308,6 +308,33 @@
   .rtip code{background:color-mix(in srgb,var(--fg) 6%,transparent);padding:1px 5px;border-radius:4px;
     font-family:ui-monospace,Menlo,monospace;font-size:12px;}
 
+  /* 输入弹窗（替代 iOS 上不可用的 prompt） */
+  #urlinput{
+    position:fixed;inset:0;z-index:80;display:none;
+    align-items:center;justify-content:center;padding:26px;
+    background:rgba(0,0,0,.35);
+  }
+  #urlinput.on{display:flex;}
+  #urlinput .mbox{
+    width:100%;max-width:350px;background:var(--card);
+    border-radius:16px;padding:22px 20px 18px;
+    box-shadow:0 14px 44px rgba(0,0,0,.30);
+  }
+  #urlinput .mtitle{font-size:17px;font-weight:600;margin-bottom:14px;color:var(--fg);}
+  #urlinput input{
+    width:100%;padding:13px 14px;border-radius:11px;border:1px solid var(--line);
+    background:var(--bg);color:var(--fg);font-size:14.5px;font-family:inherit;outline:none;
+  }
+  #urlinput input:focus{border-color:var(--accent);}
+  #urlinput .mhint{font-size:12px;color:var(--sub);line-height:1.7;margin-top:11px;}
+  #urlinput .mbtns{display:flex;gap:10px;margin-top:17px;}
+  #urlinput .mbtns button{
+    flex:1;padding:13px;border-radius:11px;font-size:15.5px;
+    border:1px solid color-mix(in srgb,var(--fg) 16%,transparent);color:var(--fg);
+  }
+  #urlinput .mbtns .primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500;}
+  #urlinput .mbtns button:active{opacity:.82;}
+
   /* 净化页右上角菜单 */
   #clean-menu{
     position:fixed;right:0;top:calc(env(safe-area-inset-top) + 52px);
@@ -495,6 +522,19 @@
   </div>
 </div>
 <input type="file" id="rule-picker" accept=".json,application/json" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+
+<div id="urlinput">
+  <div class="mbox">
+    <div class="mtitle">网络导入</div>
+    <input id="urlinput-field" type="url" placeholder="https://example.com/rules.json"
+           autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div class="mhint">粘贴一个 JSON 规则文件的直链。对方服务器需要允许跨域访问，否则会失败。</div>
+    <div class="mbtns">
+      <button id="urlinput-cancel">取消</button>
+      <button id="urlinput-ok" class="primary">下载</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -972,20 +1012,46 @@ document.getElementById("rule-picker").addEventListener("change", async e => {
   }catch(err){ toast("读取失败：" + err.message, 3000); }
 });
 
-/* 网络导入 */
-document.getElementById("cm-net").onclick = async () => {
+/* 网络导入：iOS 上 window.prompt 不可用，用自己的输入框 */
+const urlBox = document.getElementById("urlinput");
+const urlField = document.getElementById("urlinput-field");
+
+function openUrlInput(){
+  urlBox.classList.add("on");
+  setTimeout(() => urlField.focus(), 80);
+}
+function closeUrlInput(){
+  urlBox.classList.remove("on");
+  urlField.value = "";
+}
+
+document.getElementById("cm-net").onclick = () => {
   cleanMenu.classList.remove("on");
-  const url = prompt("输入规则文件的地址（JSON）", "https://");
-  if(!url || !/^https?:\/\//i.test(url)) return;
+  openUrlInput();
+};
+document.getElementById("urlinput-cancel").onclick = closeUrlInput;
+urlBox.addEventListener("click", e => { if(e.target === urlBox) closeUrlInput(); });
+
+document.getElementById("urlinput-ok").onclick = async () => {
+  const url = urlField.value.trim();
+  if(!/^https?:\/\//i.test(url)){ toast("地址要以 http:// 或 https:// 开头"); return; }
+
+  closeUrlInput();
   toast("正在下载…", 30000);
+
   try{
     const res = await fetch(url, { cache: "no-store" });
     if(!res.ok) throw new Error("HTTP " + res.status);
-    importRules(await res.text());
+    const text = await res.text();
+    importRules(text);
   }catch(err){
-    toast("下载失败：" + err.message + "（可能是跨域限制）", 4200);
+    toast("下载失败：" + err.message + "（对方服务器可能不允许跨域）", 5000);
   }
 };
+
+urlField.addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); document.getElementById("urlinput-ok").click(); }
+});
 
 /** 导入：既吃 legado 的数组，也吃单个对象，还吃 { rules: [...] } */
 function importRules(text){
