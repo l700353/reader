@@ -237,12 +237,29 @@
   #toc .tnomatch{text-align:center;color:var(--sub);font-size:14px;padding:50px 0;}
 
   /* 底部工具栏里的目录入口 */
+  .tabs.two{padding-top:4px;}
   .tabs .navbtn{
-    display:flex;flex-direction:column;align-items:center;gap:4px;
-    flex:1;font-size:12px;color:var(--sub);padding:7px 0;
+    display:flex;flex-direction:column;align-items:center;gap:5px;
+    flex:1;font-size:13px;color:var(--sub);padding:8px 0;
   }
-  .tabs .navbtn svg{opacity:.7;}
-  .tabs .navbtn:active{opacity:.6;}
+  .tabs .navbtn svg{opacity:.75;}
+  .tabs .navbtn:active{opacity:.55;}
+  .tabs .navbtn .aicon{
+    font-size:19px;font-weight:500;line-height:1;color:var(--fg);
+    font-family:Georgia,"Times New Roman",serif;
+  }
+
+  /* 章节滑块 */
+  .chapterctl{
+    display:flex;align-items:center;gap:12px;padding:2px 8px 10px;
+  }
+  .chapterctl button{
+    font-size:15px;color:var(--fg);flex:none;padding:4px 2px;
+  }
+  .chapterctl button:active{opacity:.55;}
+  .chapterctl input[type=range]{
+    flex:1;height:26px;accent-color:#d9534f;min-width:0;
+  }
 
 
   #pageno{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);right:16px;font-size:12px;
@@ -534,14 +551,21 @@
   </div>
 
   <div id="bottombar">
-    <div class="tabs">
+    <div class="chapterctl">
+      <button id="prev-ch">上一章</button>
+      <input type="range" id="ch-slider" min="0" max="0" value="0">
+      <button id="next-ch">下一章</button>
+    </div>
+
+    <div class="tabs two">
       <button id="tab-toc" class="navbtn">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h10M4 12h10M4 18h10"/><circle cx="18" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>
         <span>目录</span>
       </button>
-      <button data-p="type" class="on">排版</button>
-      <button data-p="mode">翻页</button>
-      <button data-p="mark">书签</button>
+      <button id="tab-type" class="navbtn">
+        <span class="aicon">Aa</span>
+        <span>界面</span>
+      </button>
     </div>
 
     <div class="panel on" id="p-type">
@@ -570,20 +594,6 @@
       </div>
     </div>
 
-    <div class="panel" id="p-mode">
-      <div class="seg">
-        <button data-m="page" class="on">左右翻页</button>
-        <button data-m="scroll">上下滚动</button>
-      </div>
-      <div style="font-size:12px;color:var(--sub);text-align:center;padding-bottom:2px;">
-        左右翻页：点屏幕左侧/右侧翻页，点中间呼出菜单
-      </div>
-    </div>
-
-    <div class="panel" id="p-mark">
-      <div class="seg"><button id="addmark">＋ 在这里加书签</button></div>
-      <div id="marklist" style="max-height:132px;overflow-y:auto;font-size:14px;"></div>
-    </div>
   </div>
 
   <div id="toc">
@@ -1572,6 +1582,7 @@ function renderChapter(idx, offset = 0, keepOffset = false){
     else goToPage(0);
   }
   updateHUD();
+  syncChapterSlider();
 }
 
 function restoreScrollOffset(offset){
@@ -1769,11 +1780,11 @@ async function openBook(id){
   readerEl.classList.add("on");
   applySettings();
   buildTOC();
-  buildMarks();
 
   restoring = true;
   renderChapter(cur.chapter || 0, cur.offset || 0, true);
   restoring = false;
+  syncChapterSlider();
 
   hideBars(false);
   setTimeout(() => hideBars(true), 1700);
@@ -1851,6 +1862,29 @@ function closeTOC(){
 }
 
 document.getElementById("tab-toc").onclick = openTOC;
+
+/* 章节滑块 */
+const chSlider = document.getElementById("ch-slider");
+
+function syncChapterSlider(){
+  if(!cur){ chSlider.max = 0; chSlider.value = 0; return; }
+  chSlider.max = Math.max(0, cur.chapters.length - 1);
+  chSlider.value = curChapter;
+}
+
+chSlider.oninput = () => {
+  // 拖动时只在顶部提示章节名，松手才真正跳转，避免边拖边重排
+  const t = cur && cur.chapters[+chSlider.value];
+  if(t) toast(t.title, 900);
+};
+chSlider.onchange = () => {
+  if(!cur) return;
+  renderChapter(+chSlider.value, 0);
+  buildTOC(); saveProgress();
+};
+
+document.getElementById("prev-ch").onclick = () => prevChapter();
+document.getElementById("next-ch").onclick = () => nextChapter();
 document.getElementById("toc-back").onclick = closeTOC;
 
 document.getElementById("toc-search").onclick = () => {
@@ -1866,55 +1900,19 @@ document.getElementById("toc-input").oninput = e => {
 };
 
 /* ---------- 书签 ---------- */
-function buildMarks(){
-  const box = $("marklist");
-  const marks = (cur.marks || []).slice().sort((a,b) => a.chapter - b.chapter || a.offset - b.offset);
-  if(!marks.length){ box.innerHTML = `<div style="color:var(--sub);padding:8px 0;font-size:13px">还没有书签</div>`; return; }
-  box.innerHTML = marks.map((m, i) => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
-      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHTML(m.title)}</span>
-      <button data-i="${i}" style="color:var(--accent);font-size:13px;padding:2px 8px">定位</button>
-      <button data-d="${i}" style="color:var(--sub);font-size:13px;padding:2px 8px">删</button>
-    </div>`).join("");
-  box.querySelectorAll("[data-i]").forEach(btn => {
-    btn.onclick = () => {
-      const m = marks[+btn.dataset.i];
-      renderChapter(m.chapter, m.offset, true);
-      buildTOC(); saveProgress(); hideBars(true);
-      toast("已定位到书签");
-    };
-  });
-  box.querySelectorAll("[data-d]").forEach(btn => {
-    btn.onclick = () => {
-      marks.splice(+btn.dataset.d, 1);
-      cur.marks = marks;
-      saveMeta();
-      buildMarks(); buildTOC();
-    };
-  });
-}
 
-$("addmark").onclick = () => {
-  const off = firstVisibleOffset();
-  const page = pageCount();
-  const label = cur.chapters[curChapter].title +
-    (settings.mode === "scroll" ? "" : ` · ${currentPage()+1}/${page}`);
-  cur.marks = cur.marks || [];
-  cur.marks.push({ chapter: curChapter, offset: off, title: label, time: Date.now() });
-  saveMeta();
-  buildMarks(); buildTOC();
-  toast("已加书签");
-};
 
 /* ---------- 排版面板 ---------- */
-// 只给带 data-p 的页签绑定，否则会把「目录」按钮的 onclick 覆盖掉
-const tabs = document.querySelectorAll(".tabs button[data-p]");
-tabs.forEach(t => {
-  t.onclick = () => {
-    tabs.forEach(x => x.classList.toggle("on", x === t));
-    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + t.dataset.p));
-  };
-});
+/* 「界面」按钮：展开 / 收起排版面板 */
+const typeBtn = document.getElementById("tab-type");
+const typePanel = document.getElementById("p-type");
+typeBtn.onclick = () => {
+  const on = typePanel.classList.toggle("on");
+  typeBtn.classList.toggle("on", on);
+};
+// 打开阅读器时默认收起面板
+typePanel.classList.remove("on");
+typeBtn.classList.remove("on");
 
 /* 滑杆拖拽时按 80ms 节流重排，避免每一像素都强制回流导致卡顿 */
 let sliderTimer = null;
