@@ -46,6 +46,7 @@ struct NativeReaderView: View {
         ZStack {
             settings.theme.background.ignoresSafeArea()
             pageContent(size: size)
+            headerFooterLayer
             tapLayer
             if showBars {
                 barsLayer
@@ -91,6 +92,48 @@ struct NativeReaderView: View {
         }
     }
 
+    @ViewBuilder
+    private var headerFooterLayer: some View {
+        VStack(spacing: 0) {
+            if settings.headerOn {
+                HStack {
+                    Text(chapter?.title ?? "")
+                        .lineLimit(1)
+                    Spacer()
+                    Text(book.title)
+                        .lineLimit(1)
+                }
+                .font(.system(size: 11.5))
+                .foregroundStyle(settings.theme.secondary)
+                .padding(.horizontal, settings.padding)
+                .padding(.top, 6)
+            }
+
+            Spacer(minLength: 0)
+
+            if settings.footerOn {
+                HStack {
+                    Text("\(pageIndex + 1) / \(max(1, pages.count))")
+                        .monospacedDigit()
+                    Spacer()
+                    Text("\(percent) %")
+                        .monospacedDigit()
+                }
+                .font(.system(size: 11.5))
+                .foregroundStyle(settings.theme.secondary)
+                .padding(.horizontal, settings.padding)
+                .padding(.bottom, 6)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var percent: Int {
+        guard !chapters.isEmpty else { return 0 }
+        let inChapter = pages.isEmpty ? 0 : Double(pageIndex) / Double(max(1, pages.count))
+        return Int((Double(chapterIndex) + inChapter) / Double(chapters.count) * 100)
+    }
+
     private var tapLayer: some View {
         HStack(spacing: 0) {
             tapZone { turnPage(-1) }
@@ -122,8 +165,11 @@ struct NativeReaderView: View {
 
     private func contentSize(in size: CGSize) -> CGSize {
         let v = verticalPadding(in: size)
+        // 页眉页脚各占一行，分页时要扣掉，否则正文会被压住
+        let headerH: CGFloat = settings.headerOn ? 24 : 0
+        let footerH: CGFloat = settings.footerOn ? 24 : 0
         return CGSize(width: max(80, size.width - settings.padding * 2),
-                      height: max(80, size.height - v * 2))
+                      height: max(80, size.height - v * 2 - headerH - footerH))
     }
 
     private var currentOffset: Int {
@@ -224,14 +270,16 @@ struct NativeReaderView: View {
         // 先把替换净化跑一遍，再分页
         let cleaned = CleanRules.shared.apply(ch.content, kind: .content, bookTitle: book.title)
 
-        let font = UIFont.systemFont(ofSize: settings.fontSize)
+        let font = settings.font.uiFont(size: settings.fontSize)
         pages = Paginator.paginate(
             text: cleaned,
             size: size,
             font: font,
             lineSpacing: CGFloat(settings.lineHeight / 10),
             paragraphSpacing: CGFloat(settings.paraSpacing / 10) * font.pointSize,
-            firstLineIndent: CGFloat(settings.indent) * font.pointSize
+            firstLineIndent: CGFloat(settings.indent) * font.pointSize,
+            letterSpacing: CGFloat(settings.letterSpacing / 10),
+            alignment: settings.align.nsAlignment
         )
         pageIndex = min(Paginator.pageIndex(forOffset: keepOffset, in: pages),
                         max(0, pages.count - 1))
@@ -294,19 +342,23 @@ struct PageTextView: UIViewRepresentable {
     }
 
     private func attributed() -> NSAttributedString {
-        let font = UIFont.systemFont(ofSize: settings.fontSize)
+        let font = settings.font.uiFont(size: settings.fontSize)
         let style = NSMutableParagraphStyle()
         style.lineSpacing = settings.lineHeight / 10
         style.paragraphSpacing = (settings.paraSpacing / 10) * font.pointSize
         style.firstLineHeadIndent = settings.indent * font.pointSize
-        style.alignment = .justified
+        style.alignment = settings.align.nsAlignment
         style.lineBreakMode = .byWordWrapping
 
-        return NSAttributedString(string: text, attributes: [
+        var attrs: [NSAttributedString.Key: Any] = [
             .font: font,
             .paragraphStyle: style,
             .foregroundColor: UIColor(settings.theme.foreground)
-        ])
+        ]
+        if settings.letterSpacing != 0 {
+            attrs[.kern] = settings.letterSpacing / 10
+        }
+        return NSAttributedString(string: text, attributes: attrs)
     }
 }
 
@@ -364,50 +416,6 @@ struct TOCSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("关闭") { dismiss() }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - 设置（占位，下一步接完整排版）
-
-struct SettingsSheet: View {
-
-    @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var settings = ReaderSettings.shared
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("字号") {
-                    HStack {
-                        Text("\(Int(settings.fontSize))")
-                            .monospacedDigit()
-                            .frame(width: 34, alignment: .leading)
-                        Slider(value: Binding(
-                            get: { settings.fontSize },
-                            set: { settings.fontSize = $0 }
-                        ), in: 14...34, step: 1)
-                    }
-                }
-                Section("主题") {
-                    Picker("主题", selection: Binding(
-                        get: { settings.theme },
-                        set: { settings.theme = $0 }
-                    )) {
-                        Text("日间").tag(ReaderSettings.Theme.light)
-                        Text("护眼").tag(ReaderSettings.Theme.sepia)
-                        Text("夜间").tag(ReaderSettings.Theme.dark)
-                    }
-                    .pickerStyle(.segmented)
-                }
-            }
-            .navigationTitle("界面")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("完成") { dismiss() }
                 }
             }
         }
