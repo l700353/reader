@@ -137,22 +137,39 @@
   #pages.mode-page{overflow-x:auto;overflow-y:hidden;}
   #pages.mode-page .sheet{
     height:100%;column-fill:auto;
-    padding:calc(env(safe-area-inset-top) + 50px) var(--pad) calc(env(safe-area-inset-bottom) + 54px);
+    padding-top:calc(env(safe-area-inset-top) + var(--hd-h, 0px) + 26px);
+    padding-right:var(--pad);
+    padding-bottom:calc(env(safe-area-inset-bottom) + var(--ft-h, 0px) + 30px);
+    padding-left:var(--pad);
   }
   /* 滚动模式 */
   #pages.mode-scroll{overflow-y:auto;overflow-x:hidden;}
   #pages.mode-scroll .sheet{
     height:auto;width:100%;column-count:1;column-width:auto;
-    padding:calc(env(safe-area-inset-top) + 50px) var(--pad) calc(env(safe-area-inset-bottom) + 54px);
+    padding-top:calc(env(safe-area-inset-top) + var(--hd-h, 0px) + 26px);
+    padding-right:var(--pad);
+    padding-bottom:calc(env(safe-area-inset-bottom) + var(--ft-h, 0px) + 30px);
+    padding-left:var(--pad);
   }
 
   #pages .sheet{
-    font-size:var(--fs);line-height:var(--lh);text-align:justify;
+    font-size:var(--fs);line-height:var(--lh);letter-spacing:var(--ls,0px);text-align:justify;
     -webkit-column-gap:calc(var(--pad) * 2);column-gap:calc(var(--pad) * 2);
   }
   #pages .sheet p{margin:0 0 var(--ps);text-indent:var(--indent);text-align:var(--align);
     hanging-punctuation:allow-end;}
   #pages .sheet h2{font-size:calc(var(--fs) * 1.18);margin:0 0 .9em;text-indent:0;font-weight:600;letter-spacing:.5px;}
+
+  #rheader,#rfooter{
+    position:absolute;left:0;right:0;z-index:8;
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:11.5px;color:var(--sub);pointer-events:none;
+    transition:opacity .2s;
+  }
+  #rheader{top:0;}
+  #rfooter{bottom:0;}
+  #rheader.off,#rfooter.off{display:none;}
+  #rheader .ln,#rfooter .ln{opacity:.85;}
 
   #topbar,#bottombar{
     position:absolute;left:0;right:0;background:color-mix(in srgb,var(--bg) 93%,transparent);
@@ -175,12 +192,58 @@
   .tabs{display:flex;gap:0;border-top:1px solid var(--line);margin-top:2px;padding-top:10px;width:100%;}
   .tabs button{flex:1;font-size:12px;color:var(--sub);padding:7px 0;}
   .tabs button.on{color:var(--accent);font-weight:600;}
-  .panel{display:none;width:100%;flex-direction:column;gap:11px;}
+  .panel{display:none;width:100%;flex-direction:column;gap:0;max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
   .panel.on{display:flex;}
   .themes{display:flex;gap:14px;justify-content:center;padding:2px 0 4px;}
   .themes b{width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);}
   .themes b.sel{box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 0 0 2px var(--accent);}
   .seg{display:flex;gap:8px;}
+
+  /* 顶部快捷跳转 */
+  .toolrow{display:flex;gap:8px;padding:2px 0 10px;}
+  .toolrow button{
+    flex:1;font-size:12.5px;padding:8px 0;border-radius:8px;
+    border:1px solid color-mix(in srgb,var(--fg) 16%,transparent);color:var(--fg);
+  }
+  .toolrow button:active{background:color-mix(in srgb,var(--fg) 6%,transparent);}
+
+  .pbody{display:flex;flex-direction:column;gap:9px;transition:opacity .15s;}
+
+  /* 带 − / + 的滑杆行 */
+  .srow{display:flex;align-items:center;gap:8px;}
+  .srow label{width:48px;flex:none;font-size:13.5px;color:var(--sub);}
+  .srow button.dec,.srow button.inc{
+    width:24px;flex:none;font-size:18px;line-height:1;color:var(--fg);
+    padding:2px 0;opacity:.8;
+  }
+  .srow button.dec:active,.srow button.inc:active{opacity:.45;}
+  .srow input[type=range]{
+    flex:1;min-width:0;height:24px;accent-color:#d9534f;
+  }
+  .srow .val{
+    width:34px;flex:none;text-align:right;font-size:12.5px;
+    color:var(--sub);font-variant-numeric:tabular-nums;
+  }
+
+  .secthead{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 0 8px;font-size:13px;color:#c0392b;font-weight:500;
+    border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);margin-top:10px;
+  }
+  .secthead:first-of-type{margin-top:4px;}
+  .minicheck{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub);font-weight:400;}
+  .minicheck input{
+    width:17px;height:17px;border-radius:4px;appearance:none;-webkit-appearance:none;
+    border:1.6px solid color-mix(in srgb,var(--fg) 26%,transparent);position:relative;background:transparent;
+  }
+  .minicheck input:checked{background:#d9534f;border-color:#d9534f;}
+  .minicheck input:checked::after{
+    content:"";position:absolute;left:5px;top:1.5px;width:4px;height:8px;
+    border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);
+  }
+
+  .seg.mini.anim{padding:2px 0 6px;flex-wrap:wrap;}
+  .seg.mini.anim button{flex:1 1 auto;min-width:58px;}
   .seg.mini{gap:7px;padding-top:2px;}
   .seg.mini button{
     font-size:12.5px;padding:8px 0;border-radius:8px;
@@ -544,6 +607,9 @@
   <div id="viewport"><div id="pages" class="mode-page"><div class="sheet" id="sheet"></div></div></div>
   <div id="pageno"></div>
 
+  <div id="rheader"><span id="hd-l"></span><span id="hd-r"></span></div>
+  <div id="rfooter"><span id="ft-l"></span><span id="ft-r"></span></div>
+
   <div id="topbar">
     <button id="back">‹ 书架</button>
     <div class="title" id="rtitle"></div>
@@ -551,29 +617,122 @@
   </div>
 
   <div id="bottombar">
-    <div class="panel on" id="p-type">
-      <div class="row"><label>字号</label><input type="range" id="s-fs" min="15" max="32" step="1"><span class="v" id="v-fs">19</span></div>
-      <div class="row"><label>行距</label><input type="range" id="s-lh" min="12" max="26" step="1"><span class="v" id="v-lh">1.8</span></div>
-      <div class="row"><label>段距</label><input type="range" id="s-ps" min="0" max="18" step="1"><span class="v" id="v-ps">6</span></div>
-      <div class="row"><label>缩进</label><input type="range" id="s-ind" min="0" max="4" step="1"><span class="v" id="v-ind">2</span></div>
-      <div class="row"><label>边距</label><input type="range" id="s-pad" min="6" max="48" step="2"><span class="v" id="v-pad">22</span></div>
-
-      <div class="seg mini">
-        <button data-align="justify" class="on">两端对齐</button>
-        <button data-align="left">左对齐</button>
+    <div class="panel" id="p-type">
+      <div class="toolrow">
+        <button data-jump="sec-main">字号行距</button>
+        <button data-jump="sec-head">页眉</button>
+        <button data-jump="sec-foot">页脚</button>
+        <button data-jump="sec-anim">翻页</button>
       </div>
 
-      <div class="seg mini">
-        <button data-font="system" class="on">系统</button>
-        <button data-font="song">宋体</button>
-        <button data-font="kai">楷体</button>
-        <button data-font="hei">黑体</button>
+      <div class="pbody" id="sec-main">
+      <div class="srow" data-key="fs" data-min="14" data-max="34" data-step="1" data-fmt="int">
+        <label>字号</label>
+        <button class="dec">−</button>
+        <input type="range" min="14" max="34" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      <div class="srow" data-key="ls" data-min="-2" data-max="12" data-step="1" data-fmt="int">
+        <label>字距</label>
+        <button class="dec">−</button>
+        <input type="range" min="-2" max="12" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      <div class="srow" data-key="lh" data-min="12" data-max="28" data-step="1" data-fmt="int">
+        <label>行距</label>
+        <button class="dec">−</button>
+        <input type="range" min="12" max="28" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      <div class="srow" data-key="ps" data-min="0" data-max="20" data-step="1" data-fmt="int">
+        <label>段距</label>
+        <button class="dec">−</button>
+        <input type="range" min="0" max="20" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
       </div>
 
-      <div class="themes">
-        <b data-t="light" style="background:#ffffff"></b>
-        <b data-t="sepia" style="background:#e8dcc4"></b>
-        <b data-t="dark" style="background:#16181c"></b>
+      <div class="secthead" id="sec-head">
+        <span>页眉</span>
+        <label class="minicheck"><input type="checkbox" id="hd-on"> 显示</label>
+      </div>
+      <div class="pbody" data-group="hd">
+      <div class="srow" data-key="hdTop" data-min="0" data-max="40" data-step="1" data-fmt="int">
+        <label>上边距</label>
+        <button class="dec">−</button>
+        <input type="range" min="0" max="40" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      <div class="srow" data-key="hdBot" data-min="0" data-max="40" data-step="1" data-fmt="int">
+        <label>下边距</label>
+        <button class="dec">−</button>
+        <input type="range" min="0" max="40" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      <div class="srow" data-key="hdLeft" data-min="0" data-max="60" data-step="1" data-fmt="int">
+        <label>左边距</label>
+        <button class="dec">−</button>
+        <input type="range" min="0" max="60" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      <div class="srow" data-key="hdRight" data-min="0" data-max="60" data-step="1" data-fmt="int">
+        <label>右边距</label>
+        <button class="dec">−</button>
+        <input type="range" min="0" max="60" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      </div>
+
+      <div class="secthead" id="sec-foot">
+        <span>页脚</span>
+        <label class="minicheck"><input type="checkbox" id="ft-on"> 显示</label>
+      </div>
+      <div class="pbody" data-group="ft">
+      <div class="srow" data-key="ftTop" data-min="0" data-max="40" data-step="1" data-fmt="int">
+        <label>上边距</label>
+        <button class="dec">−</button>
+        <input type="range" min="0" max="40" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      <div class="srow" data-key="ftBot" data-min="0" data-max="40" data-step="1" data-fmt="int">
+        <label>下边距</label>
+        <button class="dec">−</button>
+        <input type="range" min="0" max="40" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      <div class="srow" data-key="ftLeft" data-min="0" data-max="60" data-step="1" data-fmt="int">
+        <label>左边距</label>
+        <button class="dec">−</button>
+        <input type="range" min="0" max="60" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      <div class="srow" data-key="ftRight" data-min="0" data-max="60" data-step="1" data-fmt="int">
+        <label>右边距</label>
+        <button class="dec">−</button>
+        <input type="range" min="0" max="60" step="1">
+        <button class="inc">+</button>
+        <span class="val"></span>
+      </div>
+      </div>
+
+      <div class="secthead" id="sec-anim"><span>翻页动画</span></div>
+      <div class="seg mini anim">
+        <button data-anim="cover" class="on">覆盖</button>
+        <button data-anim="slide">滑动</button>
+        <button data-anim="curl">仿真</button>
+        <button data-anim="scroll">滚动</button>
+        <button data-anim="none">无动画</button>
       </div>
     </div>
 
@@ -816,9 +975,12 @@ const FONT_STACKS = {
 };
 
 const defaults = {
-  fs: 19, lh: 1.85, ps: 6, ind: 2, pad: 22,
+  fs: 19, ls: 0, lh: 1.85, ps: 6, ind: 2, pad: 22,
   theme: "light", mode: "page",
-  align: "justify", font: "system"
+  align: "justify", font: "system",
+  anim: "cover",                                 // cover | slide | curl | scroll | none
+  hdOn: true,  hdTop: 10, hdBot: 0,  hdLeft: 19, hdRight: 16,
+  ftOn: true,  ftTop: 0,  ftBot: 10, ftLeft: 13, ftRight: 17
 };
 let settings = Object.assign({}, defaults, JSON.parse(localStorage.getItem(SET_KEY) || "{}"));
 
@@ -831,6 +993,24 @@ function applySettings(){
   r.style.setProperty("--pad", settings.pad + "px");
   r.style.setProperty("--align", settings.align || "justify");
   r.style.setProperty("--font", FONT_STACKS[settings.font] || FONT_STACKS.system);
+  r.style.setProperty("--ls", (settings.ls / 10) + "px");
+
+  // 页眉页脚
+  const hdH = (settings.hdTop || 0) + (settings.hdBot || 0) + (settings.hdOn ? 16 : 0);
+  const ftH = (settings.ftTop || 0) + (settings.ftBot || 0) + (settings.ftOn ? 16 : 0);
+  r.style.setProperty("--hd-h", hdH + "px");
+  r.style.setProperty("--ft-h", ftH + "px");
+
+  const hd = document.getElementById("rheader");
+  const ft = document.getElementById("rfooter");
+  if(hd){
+    hd.classList.toggle("off", !settings.hdOn);
+    hd.style.padding = `calc(env(safe-area-inset-top) + ${settings.hdTop||0}px) ${settings.hdRight||0}px ${settings.hdBot||0}px ${settings.hdLeft||0}px`;
+  }
+  if(ft){
+    ft.classList.toggle("off", !settings.ftOn);
+    ft.style.padding = `${settings.ftTop||0}px ${settings.ftRight||0}px calc(env(safe-area-inset-bottom) + ${settings.ftBot||0}px) ${settings.ftLeft||0}px`;
+  }
   r.dataset.theme = settings.theme;
 
   document.querySelectorAll(".seg button[data-align]").forEach(b => b.classList.toggle("on", b.dataset.align === (settings.align || "justify")));
@@ -843,11 +1023,7 @@ function applySettings(){
   document.querySelectorAll(".themes b").forEach(b => b.classList.toggle("sel", b.dataset.t === settings.theme));
   document.querySelectorAll(".seg button[data-m]").forEach(b => b.classList.toggle("on", b.dataset.m === settings.mode));
 
-  sFs.value = settings.fs; vFs.textContent = settings.fs;
-  sLh.value = Math.round(settings.lh * 10); vLh.textContent = settings.lh.toFixed(1);
-  sPs.value = settings.ps; vPs.textContent = (settings.ps / 10).toFixed(1);
-  sInd.value = settings.ind; vInd.textContent = settings.ind;
-  sPad.value = settings.pad; vPad.textContent = settings.pad;
+  syncSliders();
 
   pagesEl.className = "mode-" + settings.mode;
   localStorage.setItem(SET_KEY, JSON.stringify(settings));
@@ -1438,8 +1614,6 @@ pickerEl.addEventListener("change", async e => {
 /* ════════════════ 阅读器 ════════════════ */
 const $ = id => document.getElementById(id);
 const pagesEl = $("pages"), sheetEl = $("sheet"), readerEl = $("reader");
-const sFs = $("s-fs"), sLh = $("s-lh"), sPs = $("s-ps"), sInd = $("s-ind"), sPad = $("s-pad");
-const vFs = $("v-fs"), vLh = $("v-lh"), vPs = $("v-ps"), vInd = $("v-ind"), vPad = $("v-pad");
 
 let cur = null;
 let curChapter = 0;
@@ -1601,6 +1775,25 @@ function restoreScrollOffset(offset){
 }
 
 /* ---------- HUD ---------- */
+/** 页眉：左边章节名，右边书名；页脚：左边进度，右边页码 */
+function renderHeaderFooter(){
+  const hdL = document.getElementById("hd-l");
+  const hdR = document.getElementById("hd-r");
+  const ftL = document.getElementById("ft-l");
+  const ftR = document.getElementById("ft-r");
+  if(!hdL || !cur) return;
+
+  const ch = cur.chapters && cur.chapters[curChapter];
+  hdL.textContent = ch ? (ch.title || "") : "";
+  hdR.textContent = cur.title || "";
+
+  const total = pageCount();
+  const p = currentPage();
+  const pct = Math.min(99, Math.round(((curChapter + (total ? p / total : 0)) / cur.chapters.length) * 100));
+  ftL.textContent = pct + "%";
+  ftR.textContent = settings.mode === "scroll" ? "" : `${p + 1}/${total}`;
+}
+
 function updateHUD(){
   const total = pageCount();
   const p = currentPage();
@@ -1613,6 +1806,7 @@ function updateHUD(){
     ? (pagesEl.scrollTop / Math.max(1, pagesEl.scrollHeight - pagesEl.clientHeight))
     : (p / Math.max(1, total - 1));
   $("chapterbar").style.width = Math.max(0, Math.min(1, inCh || 0)) * 100 + "%";
+  renderHeaderFooter();
 }
 
 /* ---------- 进度存取 ---------- */
@@ -1915,21 +2109,99 @@ typeBtn.onclick = () => {
 typePanel.classList.remove("on");
 typeBtn.classList.remove("on");
 
-/* 滑杆拖拽时按 80ms 节流重排，避免每一像素都强制回流导致卡顿 */
+/* ── 通用滑杆（− / 滑块 / + / 数值） ── */
+const SLIDER_META = {
+  fs:     { label: "字号",  fmt: v => v.toFixed(0) },
+  ls:     { label: "字距",  fmt: v => (v / 10).toFixed(1) },
+  lh:     { label: "行距",  fmt: v => (v / 10).toFixed(1) },
+  ps:     { label: "段距",  fmt: v => (v / 10).toFixed(1) },
+  hdTop:  { label: "上边距", fmt: v => v.toFixed(0) },
+  hdBot:  { label: "下边距", fmt: v => v.toFixed(0) },
+  hdLeft: { label: "左边距", fmt: v => v.toFixed(0) },
+  hdRight:{ label: "右边距", fmt: v => v.toFixed(0) },
+  ftTop:  { label: "上边距", fmt: v => v.toFixed(0) },
+  ftBot:  { label: "下边距", fmt: v => v.toFixed(0) },
+  ftLeft: { label: "左边距", fmt: v => v.toFixed(0) },
+  ftRight:{ label: "右边距", fmt: v => v.toFixed(0) }
+};
+
 let sliderTimer = null;
-function sliderChange(mutate){
+
+function sliderCommit(){
   const off = currentOffsetSafe();
-  mutate();
   applySettings();
   clearTimeout(sliderTimer);
   sliderTimer = setTimeout(() => relayout(off), 80);
 }
 
-sFs.oninput = e => sliderChange(() => { settings.fs = +e.target.value; });
-sLh.oninput = e => sliderChange(() => { settings.lh = +e.target.value / 10; });
-sPs.oninput = e => sliderChange(() => { settings.ps = +e.target.value; });
-sInd.oninput = e => sliderChange(() => { settings.ind = +e.target.value; });
-sPad.oninput = e => sliderChange(() => { settings.pad = +e.target.value; });
+function syncSliders(){
+  document.querySelectorAll(".srow").forEach(row => {
+    const key = row.dataset.key;
+    const meta = SLIDER_META[key];
+    if(!meta) return;
+    const input = row.querySelector("input");
+    const val = row.querySelector(".val");
+    const v = Number(settings[key] ?? 0);
+    input.min = row.dataset.min;
+    input.max = row.dataset.max;
+    input.step = row.dataset.step || 1;
+    input.value = v;
+    val.textContent = meta.fmt(v);
+  });
+}
+
+function bindSliders(){
+  document.querySelectorAll(".srow").forEach(row => {
+    const key = row.dataset.key;
+    const meta = SLIDER_META[key];
+    if(!meta) return;
+
+    const input = row.querySelector("input");
+    const val = row.querySelector(".val");
+    const step = Number(row.dataset.step || 1);
+    const mn = Number(row.dataset.min);
+    const mx = Number(row.dataset.max);
+
+    const apply = v => {
+      v = Math.max(mn, Math.min(mx, v));
+      settings[key] = v;
+      input.value = v;
+      val.textContent = meta.fmt(v);
+      sliderCommit();
+    };
+
+    input.oninput = () => apply(Number(input.value));
+    row.querySelector(".dec").onclick = () => apply(Number(input.value) - step);
+    row.querySelector(".inc").onclick = () => apply(Number(input.value) + step);
+  });
+}
+bindSliders();
+
+/* 顶部快捷跳转 */
+document.querySelectorAll(".toolrow button").forEach(b => {
+  b.onclick = () => {
+    const el = document.getElementById(b.dataset.jump);
+    if(el) el.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+});
+
+/* 页眉页脚开关 */
+document.getElementById("hd-on").onchange = e => { settings.hdOn = e.target.checked; applySettings(); relayout(currentOffsetSafe()); };
+document.getElementById("ft-on").onchange = e => { settings.ftOn = e.target.checked; applySettings(); relayout(currentOffsetSafe()); };
+
+/* 翻页动画 */
+document.querySelectorAll(".seg.anim button").forEach(b => {
+  b.onclick = () => {
+    const a = b.dataset.anim;
+    if(a === "curl"){ toast("仿真翻页在网页里做不了，先用覆盖或滑动"); return; }
+    settings.anim = a;
+    settings.mode = (a === "scroll") ? "scroll" : "page";
+    document.querySelectorAll(".seg.anim button").forEach(x => x.classList.toggle("on", x === b));
+    applySettings();
+    relayout(currentOffsetSafe());
+    renderHeaderFooter();
+  };
+});
 
 /* 对齐 / 字体 */
 document.querySelectorAll(".seg button[data-align]").forEach(b => {
