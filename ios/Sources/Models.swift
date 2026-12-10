@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 书架上一本书的元数据（不含章节正文，正文按需再读）
 struct BookMeta: Identifiable, Hashable {
@@ -99,6 +100,36 @@ final class ReaderSettings: ObservableObject {
     @Published var indent: Double      { didSet { save() } }
     @Published var padding: Double     { didSet { save() } }
     @Published var theme: Theme        { didSet { save() } }
+    @Published var align: Align        { didSet { save() } }
+    @Published var font: FontChoice    { didSet { save() } }
+    @Published var headerOn: Bool      { didSet { save() } }
+    @Published var footerOn: Bool      { didSet { save() } }
+
+    enum Align: String, CaseIterable {
+        case justify, left
+        var label: String { self == .justify ? "两端对齐" : "左对齐" }
+        var nsAlignment: NSTextAlignment { self == .justify ? .justified : .left }
+    }
+
+    enum FontChoice: String, CaseIterable {
+        case system, song, kai, hei
+        var label: String {
+            switch self {
+            case .system: return "系统"
+            case .song:   return "宋体"
+            case .kai:    return "楷体"
+            case .hei:    return "黑体"
+            }
+        }
+        func uiFont(size: CGFloat) -> UIFont {
+            switch self {
+            case .system: return .systemFont(ofSize: size)
+            case .song:   return UIFont(name: "Songti SC", size: size) ?? .systemFont(ofSize: size)
+            case .kai:    return UIFont(name: "Kaiti SC", size: size) ?? .systemFont(ofSize: size)
+            case .hei:    return UIFont(name: "PingFang SC", size: size) ?? .systemFont(ofSize: size)
+            }
+        }
+    }
 
     enum Theme: String, CaseIterable {
         case light, sepia, dark
@@ -131,6 +162,10 @@ final class ReaderSettings: ObservableObject {
         indent        = d.object(forKey: "rd.ind") as? Double ?? 2
         padding       = d.object(forKey: "rd.pad") as? Double ?? 22
         theme         = Theme(rawValue: d.string(forKey: "rd.theme") ?? "") ?? .light
+        align         = Align(rawValue: d.string(forKey: "rd.align") ?? "") ?? .justify
+        font          = FontChoice(rawValue: d.string(forKey: "rd.font") ?? "") ?? .system
+        headerOn      = d.object(forKey: "rd.hdOn") as? Bool ?? true
+        footerOn      = d.object(forKey: "rd.ftOn") as? Bool ?? true
     }
 
     private func save() {
@@ -142,5 +177,9 @@ final class ReaderSettings: ObservableObject {
         d.set(indent, forKey: "rd.ind")
         d.set(padding, forKey: "rd.pad")
         d.set(theme.rawValue, forKey: "rd.theme")
+        d.set(align.rawValue, forKey: "rd.align")
+        d.set(font.rawValue, forKey: "rd.font")
+        d.set(headerOn, forKey: "rd.hdOn")
+        d.set(footerOn, forKey: "rd.ftOn")
     }
 }
