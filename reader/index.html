@@ -219,42 +219,72 @@
 <script>
 "use strict";
 
-/* ════════════════ 存储 ════════════════ */
-const DB_NAME = "reader-db", STORE = "books";
-let db = null;
+/* ════════════════ 存储 ════════════════
+   在 App 里：走原生 SQLite（window.__db 由 Swift 注入）。
+   在浏览器里：退回 IndexedDB。
+   这样同一份文件，装进 IPA 和用 Safari 打开都能用，而且 App 里的书
+   不再受网页 origin / 端口变化影响。
+*/
+const nativeDB = window.__db || null;
 
-function openDB(){
+const DB_NAME = "reader-db", STORE = "books";
+let idbHandle = null;
+
+function openIDB(){
   return new Promise((res, rej) => {
     const r = indexedDB.open(DB_NAME, 1);
     r.onupgradeneeded = e => {
       const d = e.target.result;
       if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, {keyPath:"id"});
     };
-    r.onsuccess = e => { db = e.target.result; res(db); };
+    r.onsuccess = e => { idbHandle = e.target.result; res(); };
     r.onerror = e => rej(e.target.error);
   });
 }
-function tx(mode){ return db.transaction(STORE, mode).objectStore(STORE); }
-function dbAll(){
+function ost(mode){ return idbHandle.transaction(STORE, mode).objectStore(STORE); }
+function idbAll(){
   return new Promise((res, rej) => {
-    const q = tx("readonly").getAll();
+    const q = ost("readonly").getAll();
     q.onsuccess = () => res(q.result || []);
     q.onerror = () => rej(q.error);
   });
 }
-function dbPut(o){
+function idbPut(o){
   return new Promise((res, rej) => {
-    const q = tx("readwrite").put(o);
+    const q = ost("readwrite").put(o);
     q.onsuccess = () => res();
     q.onerror = () => rej(q.error);
   });
 }
-function dbDel(id){
+function idbDel(id){
   return new Promise((res, rej) => {
-    const q = tx("readwrite").delete(id);
+    const q = ost("readwrite").delete(id);
     q.onsuccess = () => res();
     q.onerror = () => rej(q.error);
   });
+}
+
+async function openDB(){
+  if(nativeDB) return;         // 原生库不需要预热
+  await openIDB();
+}
+
+/* 统一接口：都返回 Promise */
+function dbAll(){
+  if(nativeDB) return nativeDB.call("list", null);
+  return idbAll();
+}
+function dbGet(id){
+  if(nativeDB) return nativeDB.call("get", id);
+  return idbAll().then(list => list.find(b => b.id === id) || null);
+}
+function dbPut(o){
+  if(nativeDB) return nativeDB.call("save", o);
+  return idbPut(o);
+}
+function dbDel(id){
+  if(nativeDB) return nativeDB.call("delete", id);
+  return idbDel(id);
 }
 
 /* ════════════════ 设置 ════════════════ */
@@ -345,11 +375,16 @@ async function refreshShelf(){
         <div class="t" style="color:hsl(${h} 42% 22%)">${escapeHTML(b.title)}</div>
         <div class="prog"><i style="width:${pct}%"></i></div>
       </div>
-      <div class="meta"><b>${escapeHTML(b.title)}</b><small>${b.chapters.length} 章 · ${pct?pct+"%":"未读"}</small></div>`;
+      <div class="meta"><b>${escapeHTML(b.title)}</b><small>${chapterCountOf(b)} 章 · ${pct?pct+"%":"未读"}</small></div>`;
     el.onclick = () => openBook(b.id);
     el.oncontextmenu = e => { e.preventDefault(); askDelete(b); };
     grid.appendChild(el);
   }
+}
+
+function chapterCountOf(b){
+  if(typeof b.chapterCount === "number") return b.chapterCount;
+  return b.chapters ? b.chapters.length : 0;
 }
 
 function hueOf(s){
@@ -574,7 +609,22 @@ function saveProgress(){
   cur.offset = firstVisibleOffset();
   cur.percent = Math.min(99, Math.round(((curChapter + pageFraction()) / cur.chapters.length) * 100));
   cur.lastRead = Date.now();
-  dbPut(cur).catch(()=>{});
+  saveMeta();
+}
+
+/* 只写元数据。正文只在上传/导入时写一次，避免每翻一页就把整本书重新落盘 */
+function saveMeta(){
+  if(!cur) return Promise.resolve();
+  return dbPut({
+    id: cur.id,
+    title: cur.title,
+    chapter: cur.chapter ?? curChapter,
+    offset: cur.offset ?? 0,
+    percent: cur.percent ?? 0,
+    lastRead: cur.lastRead ?? Date.now(),
+    marks: cur.marks || [],
+    chapterCount: cur.chapters ? cur.chapters.length : (cur.chapterCount || 0)
+  }).catch(()=>{});
 }
 
 function pageFraction(){
@@ -699,7 +749,7 @@ function hideBars(hide){
 
 /* ---------- 打开 / 关闭 ---------- */
 async function openBook(id){
-  cur = books.find(b => b.id === id) || (await dbAll()).find(b => b.id === id);
+  cur = await dbGet(id);
   if(!cur) return;
 
   $("rtitle").textContent = cur.title;
@@ -773,7 +823,7 @@ function buildMarks(){
     btn.onclick = () => {
       marks.splice(+btn.dataset.d, 1);
       cur.marks = marks;
-      dbPut(cur).catch(()=>{});
+      saveMeta();
       buildMarks(); buildTOC();
     };
   });
@@ -786,7 +836,7 @@ $("addmark").onclick = () => {
     (settings.mode === "scroll" ? "" : ` · ${currentPage()+1}/${page}`);
   cur.marks = cur.marks || [];
   cur.marks.push({ chapter: curChapter, offset: off, title: label, time: Date.now() });
-  dbPut(cur).catch(()=>{});
+  saveMeta();
   buildMarks(); buildTOC();
   toast("已加书签");
 };
