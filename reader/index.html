@@ -314,7 +314,16 @@
   }
   .chapterctl button:active{opacity:.55;}
   .chapterctl input[type=range]{
-    flex:1;height:26px;accent-color:#d9534f;min-width:0;
+    flex:1;min-width:0;height:20px;background:transparent;
+    -webkit-appearance:none;appearance:none;
+  }
+  .chapterctl input[type=range]::-webkit-slider-runnable-track{
+    height:3px;border-radius:2px;background:#d2d2d4;
+  }
+  .chapterctl input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:18px;height:18px;border-radius:50%;margin-top:-7.5px;
+    background:#d9534f;box-shadow:0 1px 3px rgba(0,0,0,.18);
   }
 
 
@@ -2067,24 +2076,41 @@ function closeTOC(){
 
 document.getElementById("tab-toc").onclick = openTOC;
 
-/* 章节滑块 */
+/* 本章页数滑块：拖动 = 在本章内翻到第几页 */
 const chSlider = document.getElementById("ch-slider");
+let sliderDragging = false;
 
 function syncChapterSlider(){
   if(!cur){ chSlider.max = 0; chSlider.value = 0; return; }
-  chSlider.max = Math.max(0, cur.chapters.length - 1);
-  chSlider.value = curChapter;
+  if(sliderDragging) return;          // 正在拖就别打断
+
+  if(settings.mode === "scroll"){
+    const h = pagesEl.scrollHeight - pagesEl.clientHeight;
+    chSlider.max = 100;
+    chSlider.value = h > 0 ? Math.round((pagesEl.scrollTop / h) * 100) : 0;
+  }else{
+    const total = pageCount();
+    chSlider.max = Math.max(0, total - 1);
+    chSlider.value = Math.min(currentPage(), chSlider.max);
+  }
 }
 
 chSlider.oninput = () => {
-  // 拖动时只在顶部提示章节名，松手才真正跳转，避免边拖边重排
-  const t = cur && cur.chapters[+chSlider.value];
-  if(t) toast(t.title, 900);
+  sliderDragging = true;
+  if(settings.mode !== "scroll"){
+    toast(`${+chSlider.value + 1} / ${pageCount()}`, 700);
+  }
 };
 chSlider.onchange = () => {
+  sliderDragging = false;
   if(!cur) return;
-  renderChapter(+chSlider.value, 0);
-  buildTOC(); saveProgress();
+  if(settings.mode === "scroll"){
+    const h = pagesEl.scrollHeight - pagesEl.clientHeight;
+    pagesEl.scrollTop = (chSlider.value / 100) * h;
+  }else{
+    goToPage(+chSlider.value);
+  }
+  saveProgress();
 };
 
 document.getElementById("prev-ch").onclick = () => prevChapter();
