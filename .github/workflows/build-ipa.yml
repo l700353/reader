@@ -2,11 +2,7 @@ name: Build IPA
 
 # 在 GitHub 网页上点 "Run workflow" 就能出包，不需要任何本地环境
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'ios/**'
-      - '.github/workflows/**'
+  # 只手动触发：GitHub 的 macOS runner 一直分配不到，自动触发只会收到取消邮件
   workflow_dispatch:
 
 # 同一条分支只保留最新的构建，新的进来自动取消旧的
@@ -17,12 +13,7 @@ concurrency:
 jobs:
   build:
     # GitHub 提供的 macOS 机器，自带 Xcode
-    # 换成固定的镜像：macos-latest 排队时，指定版本通常能落到另一个池子
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15, macos-14]
+    runs-on: macos-latest
     timeout-minutes: 30
 
     steps:
