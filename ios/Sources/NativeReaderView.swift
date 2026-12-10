@@ -16,6 +16,7 @@ struct NativeReaderView: View {
     @State private var showSettings = false
     @State private var loading = true
     @State private var lastSize: CGSize = .zero
+    @State private var scrollID: Int?
 
     @ObservedObject private var settings = ReaderSettings.shared
 
@@ -32,7 +33,10 @@ struct NativeReaderView: View {
                      current: chapterIndex,
                      theme: settings.theme) { idx in
                 showTOC = false
-                goChapter(idx)
+                // 等 sheet 关闭动画走完再重排，否则会感觉"点了没反应"
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
+                    goChapter(idx)
+                }
             }
         }
         .sheet(isPresented: $showSettings) {
@@ -74,65 +78,30 @@ struct NativeReaderView: View {
             Text("这一章没有正文")
                 .foregroundStyle(settings.theme.secondary)
         } else {
-            TabView(selection: $pageIndex) {
-                pageItems(size: size)
+            // 不用 TabView(.page)：它在翻页过渡期会给页面加透明度，
+            // 导致正文看起来「看不清」。换成 iOS 17 的分页滚动，没有这个副作用。
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 0) {
+                    ForEach(pages.indices, id: \.self) { i in
+                        PageTextView(text: pages[i].text, settings: settings)
+                            .padding(.horizontal, settings.padding)
+                            .padding(.vertical, verticalPadding(in: size))
+                            .frame(width: size.width, height: size.height)
+                            .id(i)
+                    }
+                }
+                .scrollTargetLayout()
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $scrollID)
+            .scrollIndicators(.hidden)
             .ignoresSafeArea()
-            .onChange(of: pageIndex) { _, _ in saveProgress() }
-        }
-    }
-
-    private func pageItems(size: CGSize) -> some View {
-        ForEach(pages.indices, id: \.self) { i in
-            PageTextView(text: pages[i].text, settings: settings)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, settings.padding)
-                .padding(.vertical, verticalPadding(in: size))
-                .tag(i)
-        }
-    }
-
-    @ViewBuilder
-    private var headerFooterLayer: some View {
-        VStack(spacing: 0) {
-            if settings.headerOn {
-                HStack {
-                    Text(chapter?.title ?? "")
-                        .lineLimit(1)
-                    Spacer()
-                    Text(book.title)
-                        .lineLimit(1)
-                }
-                .font(.system(size: 11.5))
-                .foregroundStyle(settings.theme.secondary)
-                .padding(.horizontal, settings.padding)
-                .padding(.top, 6)
-            }
-
-            Spacer(minLength: 0)
-
-            if settings.footerOn {
-                HStack {
-                    Text("\(pageIndex + 1) / \(max(1, pages.count))")
-                        .monospacedDigit()
-                    Spacer()
-                    Text("\(percent) %")
-                        .monospacedDigit()
-                }
-                .font(.system(size: 11.5))
-                .foregroundStyle(settings.theme.secondary)
-                .padding(.horizontal, settings.padding)
-                .padding(.bottom, 6)
+            .onChange(of: scrollID) { _, newValue in
+                guard let v = newValue, v != pageIndex else { return }
+                pageIndex = v
+                saveProgress()
             }
         }
-        .allowsHitTesting(false)
-    }
-
-    private var percent: Int {
-        guard !chapters.isEmpty else { return 0 }
-        let inChapter = pages.isEmpty ? 0 : Double(pageIndex) / Double(max(1, pages.count))
-        return Int((Double(chapterIndex) + inChapter) / Double(chapters.count) * 100)
     }
 
     private var tapLayer: some View {
@@ -218,7 +187,10 @@ struct NativeReaderView: View {
                 Slider(
                     value: Binding(
                         get: { Double(pageIndex) },
-                        set: { pageIndex = Int($0.rounded()) }
+                        set: {
+                            pageIndex = Int($0.rounded())
+                            syncScroll()
+                        }
                     ),
                     in: 0...Double(max(1, pages.count - 1)),
                     step: 1
@@ -267,6 +239,12 @@ struct NativeReaderView: View {
         loading = false
     }
 
+    private func syncScroll() {
+        if scrollID != pageIndex {
+            scrollID = pageIndex
+        }
+    }
+
     private func repaginate(size: CGSize, keepOffset: Int) {
         guard let ch = chapter else { pages = []; return }
 
@@ -286,6 +264,7 @@ struct NativeReaderView: View {
         )
         pageIndex = min(Paginator.pageIndex(forOffset: keepOffset, in: pages),
                         max(0, pages.count - 1))
+        syncScroll()
     }
 
     private func turnPage(_ delta: Int) {
@@ -296,6 +275,7 @@ struct NativeReaderView: View {
             goChapter(chapterIndex + 1)
         } else {
             pageIndex = next
+            syncScroll()
         }
     }
 
@@ -305,6 +285,7 @@ struct NativeReaderView: View {
         repaginate(size: lastSize == .zero ? CGSize(width: 350, height: 700) : contentSize(in: lastSize),
                    keepOffset: 0)
         if toLastPage { pageIndex = max(0, pages.count - 1) }
+        syncScroll()
         saveProgress()
     }
 
@@ -349,6 +330,11 @@ struct PageTextView: UIViewRepresentable {
     func updateUIView(_ tv: UITextView, context: Context) {
         tv.attributedText = attributed()
         tv.backgroundColor = .clear
+        // UITextView 在某些情况下会忽略 attributedText 里的 foregroundColor，
+        // 这里再把 textColor 和 tintColor 都钉死一次
+        tv.textColor = settings.theme.uiForeground
+        tv.tintColor = settings.theme.uiForeground
+        tv.alpha = 1
     }
 
     private func attributed() -> NSAttributedString {
