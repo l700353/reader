@@ -53,7 +53,8 @@
 
   .book-cover{
     width:58px;height:76px;flex:none;border-radius:9px;overflow:hidden;
-    display:flex;align-items:center;justify-content:center;
+    display:flex;align-items:flex-start;justify-content:flex-start;
+    padding:6px 0 6px 6px;
     background:var(--cover-bg);
   }
   .book-cover span{
@@ -61,15 +62,14 @@
     text-orientation:upright;
     color:var(--cover-title);
     font-weight:700;
-    line-height:1.08;
-    letter-spacing:.06em;
+    line-height:1.06;
+    letter-spacing:.04em;
     max-height:100%;
-    padding:5px 0;
     overflow:hidden;
   }
 
   .book-info{
-    flex:1;min-width:0;padding-top:1px;
+    flex:1;min-width:0;padding-top:2px;padding-right:52px;
     display:flex;flex-direction:column;align-items:flex-start;
     position:static;
   }
@@ -78,13 +78,20 @@
     font-size:17px;font-weight:500;line-height:1.35;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
-  .book-note{
-    display:block;position:static;width:100%;height:auto;
-    font-size:13.5px;color:var(--sub);line-height:1.45;
-    margin-top:7px;flex:none;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  .book-line{
+    display:flex;align-items:center;width:100%;gap:7px;
+    font-size:13px;color:var(--sub);line-height:1.4;
+    margin-top:9px;
+    overflow:hidden;
   }
-  .book-note.dim{color:color-mix(in srgb,var(--sub) 82%,transparent);}
+  .book-line svg{flex:none;opacity:.55;}
+  .book-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .book-badge{
+    position:absolute;right:16px;top:17px;
+    background:color-mix(in srgb,var(--fg) 9%,transparent);
+    color:var(--sub);font-size:11.5px;line-height:1;
+    padding:4px 9px;border-radius:9px;font-variant-numeric:tabular-nums;
+  }
 
   .empty{position:absolute;left:0;right:0;top:40%;display:flex;flex-direction:column;
     align-items:center;gap:10px;color:var(--sub);font-size:15px;pointer-events:none;}
@@ -393,11 +400,6 @@ function splitChapters(text){
 /* ════════════════ 书架 ════════════════ */
 let books = [];
 
-/* ── 图标 ── */
-const SVG_USER = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>';
-const SVG_CLOCK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>';
-const SVG_BOOK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 0 4 23.5z"/><path d="M4 5.5v15"/></svg>';
-
 let filterText = "";
 let sortMode = localStorage.getItem("sortMode") || "recent";
 
@@ -455,9 +457,11 @@ async function refreshShelf(){
       <div class="book-cover"><span style="font-size:${coverFontSize(b.title)}px">${escapeHTML(b.title)}</span></div>
       <div class="book-info">
         <div class="book-title">${escapeHTML(b.title)}</div>
-        <div class="book-note">${statusText(b, total)}</div>
-        <div class="book-note dim">${escapeHTML(lastReadText(b))}</div>
-      </div>`;
+        <div class="book-line">${SVG_USER}<span>${escapeHTML(b.author || "")}</span></div>
+        <div class="book-line">${SVG_CLOCK}<span>${escapeHTML(currentChapterText(b))}</span></div>
+        <div class="book-line">${SVG_BOOK}<span>${escapeHTML(newestChapterText(b))}</span></div>
+      </div>
+      <div class="book-badge">${total}</div>`;
     el.onclick = () => openBook(b.id);
     el.oncontextmenu = e => { e.preventDefault(); askDelete(b); };
     list.appendChild(el);
@@ -472,16 +476,34 @@ function statusText(b, total){
   return `已读 ${cur + 1} / ${total} 章 · ${b.percent || 0}%`;
 }
 
+const SVG_USER = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 21c0-3.9 3.4-6.4 7.5-6.4s7.5 2.5 7.5 6.4"/></svg>';
+const SVG_CLOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 1.9"/></svg>';
+const SVG_BOOK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v15L12 16.2 5.5 20V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M5.5 5A1.5 1.5 0 0 1 7 3.5"/></svg>';
+
+/* 当前读到的章节 */
+function currentChapterText(b){
+  if(b.lastChapterTitle) return b.lastChapterTitle;
+  if(b.lastRead) return "上次阅读 " + relTime(b.lastRead);
+  return "尚未开始阅读";
+}
+
+/* 这本书最新的章节 */
+function newestChapterText(b){
+  if(b.lastChapterOfBook) return b.lastChapterOfBook;
+  const n = chapterCountOf(b);
+  return n ? `共 ${n} 章` : "";
+}
+
 /* 封面竖排书名：字越多越小，尽量塞得进 58×76 的方块 */
 function coverFontSize(title){
   const n = (title || "").length;
-  if(n <= 2) return 21;
-  if(n === 3) return 19;
-  if(n === 4) return 16;
-  if(n === 5) return 14;
-  if(n === 6) return 12;
-  if(n === 7) return 11;
-  return 10;
+  if(n <= 2) return 15;
+  if(n === 3) return 13;
+  if(n === 4) return 11.5;
+  if(n === 5) return 10.5;
+  if(n === 6) return 9.5;
+  if(n === 7) return 9;
+  return 8.5;
 }
 
 function chapterCountOf(b){
