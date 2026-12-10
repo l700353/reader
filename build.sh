@@ -50,19 +50,21 @@ if command -v xcodegen >/dev/null 2>&1; then
     echo "已安装: $(xcodegen --version 2>&1 | head -1)"
 else
     echo "正在安装…"
-    if command -v brew >/dev/null 2>&1; then
-        brew install xcodegen
+    curl --noproxy '*' -sL -o /tmp/xcodegen.zip \
+        https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+    unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen
+    mkdir -p "$HOME/bin"
+    if [ -f /tmp/xcodegen/xcodegen/bin/xcodegen ]; then
+        cp -f /tmp/xcodegen/xcodegen/bin/xcodegen "$HOME/bin/"
     else
-        curl --noproxy '*' -sL -o /tmp/xcodegen.zip \
-            https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
-        unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen
-        if [ -f /tmp/xcodegen/xcodegen/bin/xcodegen ]; then
-            sudo cp /tmp/xcodegen/xcodegen/bin/xcodegen /usr/local/bin/
-        else
-            sudo cp /tmp/xcodegen/bin/xcodegen /usr/local/bin/
-        fi
-        sudo chmod +x /usr/local/bin/xcodegen
+        cp -f /tmp/xcodegen/bin/xcodegen "$HOME/bin/"
     fi
+    chmod +x "$HOME/bin/xcodegen"
+    export PATH="$HOME/bin:$PATH"
+    if ! grep -q 'HOME/bin' "$HOME/.zshrc" 2>/dev/null; then
+        echo 'export PATH="$HOME/bin:$PATH"' >> "$HOME/.zshrc"
+    fi
+    echo "已安装到 $HOME/bin/xcodegen"
 fi
 
 # ── 3) 生成工程 ─────────────────────
