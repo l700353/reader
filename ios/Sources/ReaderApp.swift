@@ -17,6 +17,11 @@ private let remoteURL = URL(string: "https://YOURNAME.github.io/reader/")!
 
 @main
 struct ReaderApp: App {
+
+    init() {
+        // 原生版不再创建 WebView，必须在这里显式打开数据库
+        BookStore.shared.open()
+    }
     var body: some Scene {
         WindowGroup {
             NavigationStack {
