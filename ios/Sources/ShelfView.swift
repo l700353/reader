@@ -69,7 +69,7 @@ struct ShelfView: View {
             handleImport(result)
         }
         .fullScreenCover(item: $openBook) { book in
-            ReaderHost(book: book) {
+            NativeReaderView(book: book) {
                 openBook = nil
                 reload()
             }
