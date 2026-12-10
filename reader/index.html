@@ -213,6 +213,45 @@
   }
   #toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
   input[type=file]{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
+
+  /* ══════════ 替换净化 ══════════ */
+  #clean{position:fixed;inset:0;background:var(--bg);z-index:60;display:none;flex-direction:column;}
+  #clean.on{display:flex;}
+  #clean .ch{
+    padding:calc(env(safe-area-inset-top) + 14px) 18px 12px;
+    display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid var(--line);font-size:17px;font-weight:600;
+  }
+  #clean .ch button{color:var(--accent);font-size:15px;padding:6px 2px;}
+  #clean .cb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 18px calc(env(safe-area-inset-bottom) + 24px);}
+  .rule{display:flex;gap:10px;align-items:flex-start;padding:15px 0;border-bottom:1px solid var(--line);}
+  .rule .rt{flex:1;min-width:0;}
+  .rule .rn{font-size:15px;font-weight:500;color:var(--fg);}
+  .rule .rp{font-size:12.5px;color:var(--sub);margin-top:5px;word-break:break-all;
+    font-family:ui-monospace,Menlo,monospace;line-height:1.5;}
+  .rule .rp b{color:var(--accent);font-weight:400;}
+  .rule .rx{font-size:13px;color:var(--accent);padding:4px 6px;flex:none;}
+  .rule .sw{
+    width:44px;height:26px;border-radius:13px;flex:none;position:relative;margin-top:2px;
+    background:color-mix(in srgb,var(--fg) 16%,transparent);transition:background .2s;
+  }
+  .rule .sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;
+    background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+  .rule .sw.on{background:var(--accent);}
+  .rule .sw.on i{transform:translateX(18px);}
+  .emptyrule{color:var(--sub);font-size:14px;padding:26px 0;text-align:center;}
+  .rform{display:flex;flex-direction:column;gap:10px;margin-top:20px;}
+  .rform input{
+    width:100%;padding:12px 14px;border-radius:11px;border:1px solid var(--line);
+    background:var(--bg);color:var(--fg);font-size:14.5px;font-family:inherit;outline:none;
+  }
+  .rform input:focus{border-color:var(--accent);}
+  .rform button{padding:14px;border-radius:12px;background:var(--accent);color:#fff;
+    font-size:15.5px;font-weight:500;margin-top:2px;}
+  .rform button:active{opacity:.85;}
+  .rtip{font-size:12.5px;color:var(--sub);line-height:1.9;margin:18px 0 0;}
+  .rtip code{background:color-mix(in srgb,var(--fg) 6%,transparent);padding:1px 5px;border-radius:4px;
+    font-family:ui-monospace,Menlo,monospace;font-size:12px;}
 </style>
 </head>
 <body>
@@ -234,6 +273,10 @@
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     <span>添加本地</span>
   </label>
+  <div class="mi" id="mi-clean">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6.5 15.5 15 7l2 2-8.5 8.5-3 .5z"/><path d="M14 4.5 17.5 8"/></svg>
+    <span>替换净化</span>
+  </div>
 </div>
 
 <!-- 阅读器 -->
@@ -289,6 +332,24 @@
   </div>
 </div>
 
+<div id="clean">
+  <div class="ch"><span>替换净化</span><button id="clean-close">完成</button></div>
+  <div class="cb">
+    <div id="rulelist"></div>
+    <div class="rform">
+      <input id="r-name" placeholder="规则名称（可选，比如「去广告」）">
+      <input id="r-pattern" placeholder="正则表达式，例如：本章未完.*?请收藏" autocapitalize="off" autocorrect="off">
+      <input id="r-replace" placeholder="替换为（留空表示删除匹配内容）">
+      <button id="r-add">添加规则</button>
+    </div>
+    <p class="rtip">
+      规则按顺序作用在正文和章节标题上，常用于：<br>
+      · 删广告尾巴：<code>本章未完.*?请收藏</code> → 留空<br>
+      · 统一引号：<code>“([^”]*)”</code> → <code>「$1」</code><br>
+      · 去多余空行：<code>\n{3,}</code> → <code>\n\n</code>
+    </p>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -558,6 +619,95 @@ function askDelete(b){
 
 /* ════════════════ 导入 ════════════════ */
 
+/* ════════════════ 替换净化 ════════════════ */
+const CLEAN_KEY = "reader-clean-rules";
+let cleanRules = [];
+try { cleanRules = JSON.parse(localStorage.getItem(CLEAN_KEY) || "[]"); } catch(e) { cleanRules = []; }
+
+function saveCleanRules(){
+  localStorage.setItem(CLEAN_KEY, JSON.stringify(cleanRules));
+}
+
+/** 把规则逐条作用到文本上。正则写错就跳过，不影响阅读 */
+function applyClean(text){
+  if(!cleanRules.length || !text) return text;
+  let out = text;
+  for(const r of cleanRules){
+    if(!r.enabled || !r.pattern) continue;
+    try{
+      out = out.replace(new RegExp(r.pattern, "g"), r.replace || "");
+    }catch(e){ /* 正则无效，忽略这条 */ }
+  }
+  return out;
+}
+
+function renderRules(){
+  const box = document.getElementById("rulelist");
+  if(!cleanRules.length){
+    box.innerHTML = '<div class="emptyrule">还没有规则</div>';
+    return;
+  }
+  box.innerHTML = cleanRules.map((r, i) => `
+    <div class="rule">
+      <div class="sw ${r.enabled ? "on" : ""}" data-t="${i}"><i></i></div>
+      <div class="rt">
+        <div class="rn">${escapeHTML(r.name || "未命名规则")}</div>
+        <div class="rp">${escapeHTML(r.pattern)}${r.replace ? ' → <b>' + escapeHTML(r.replace) + '</b>' : ' → <b>删除</b>'}</div>
+      </div>
+      <button class="rx" data-d="${i}">删除</button>
+    </div>`).join("");
+
+  box.querySelectorAll("[data-t]").forEach(el => {
+    el.onclick = () => {
+      const i = +el.dataset.t;
+      cleanRules[i].enabled = !cleanRules[i].enabled;
+      saveCleanRules(); renderRules(); rerenderIfOpen();
+    };
+  });
+  box.querySelectorAll("[data-d]").forEach(el => {
+    el.onclick = () => {
+      cleanRules.splice(+el.dataset.d, 1);
+      saveCleanRules(); renderRules(); rerenderIfOpen();
+    };
+  });
+}
+
+/** 规则变了，如果正在读书就把当前章节重排一遍 */
+function rerenderIfOpen(){
+  if(!cur || !readerEl.classList.contains("on")) return;
+  const off = firstVisibleOffset();
+  renderChapter(curChapter, off, true);
+}
+
+document.getElementById("mi-clean").onclick = () => {
+  closeMenu();
+  renderRules();
+  document.getElementById("clean").classList.add("on");
+};
+document.getElementById("clean-close").onclick = () => {
+  document.getElementById("clean").classList.remove("on");
+};
+document.getElementById("r-add").onclick = () => {
+  const name = document.getElementById("r-name").value.trim();
+  const pattern = document.getElementById("r-pattern").value.trim();
+  const replace = document.getElementById("r-replace").value;
+
+  if(!pattern){ toast("请先填正则表达式"); return; }
+  try { new RegExp(pattern); } catch(e){ toast("正则写错了：" + e.message, 3000); return; }
+
+  cleanRules.push({ id: "r" + Date.now().toString(36), name, pattern, replace, enabled: true });
+  saveCleanRules();
+
+  document.getElementById("r-name").value = "";
+  document.getElementById("r-pattern").value = "";
+  document.getElementById("r-replace").value = "";
+
+  renderRules();
+  rerenderIfOpen();
+  toast("规则已添加");
+};
+renderRules();
+
 const pickerEl = document.getElementById("picker");
 const shelfMenu = document.getElementById("shelf-menu");
 const menuMask = document.getElementById("menu-mask");
@@ -749,8 +899,8 @@ function renderChapter(idx, offset = 0, keepOffset = false){
   curChapter = Math.max(0, Math.min(idx, cur.chapters.length - 1));
   const ch = cur.chapters[curChapter];
 
-  const paras = ch.content.split(/\n+/).map(s => s.trim()).filter(Boolean);
-  sheetEl.innerHTML = `<h2>${escapeHTML(ch.title)}</h2>` +
+  const paras = ch.content.split(/\n+/).map(s => applyClean(s.trim())).filter(Boolean);
+  sheetEl.innerHTML = `<h2>${escapeHTML(applyClean(ch.title))}</h2>` +
     (paras.length ? paras.map(p => `<p>${escapeHTML(p)}</p>`).join("") : "<p>（本章无内容）</p>");
 
   layoutColumns();
