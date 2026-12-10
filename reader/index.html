@@ -199,14 +199,6 @@
   .themes b.sel{box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 0 0 2px var(--accent);}
   .seg{display:flex;gap:8px;}
 
-  /* 顶部快捷跳转 */
-  .toolrow{display:flex;gap:8px;padding:2px 0 10px;}
-  .toolrow button{
-    flex:1;font-size:12.5px;padding:8px 0;border-radius:8px;
-    border:1px solid color-mix(in srgb,var(--fg) 16%,transparent);color:var(--fg);
-  }
-  .toolrow button:active{background:color-mix(in srgb,var(--fg) 6%,transparent);}
-
   .pbody{display:flex;flex-direction:column;gap:9px;transition:opacity .15s;}
 
   /* 带 − / + 的滑杆行 */
@@ -619,13 +611,6 @@
 
   <div id="bottombar">
     <div class="panel" id="p-type">
-      <div class="toolrow">
-        <button data-jump="sec-main">字号行距</button>
-        <button data-jump="sec-head">页眉</button>
-        <button data-jump="sec-foot">页脚</button>
-        <button data-jump="sec-anim">翻页</button>
-      </div>
-
       <div class="pbody" id="sec-main">
       <div class="srow" data-key="fs" data-min="14" data-max="34" data-step="1" data-fmt="int">
         <label>字号</label>
@@ -2200,14 +2185,6 @@ function bindSliders(){
   });
 }
 bindSliders();
-
-/* 顶部快捷跳转 */
-document.querySelectorAll(".toolrow button").forEach(b => {
-  b.onclick = () => {
-    const el = document.getElementById(b.dataset.jump);
-    if(el) el.scrollIntoView({ block: "start", behavior: "smooth" });
-  };
-});
 
 /* 页眉页脚开关 */
 document.getElementById("hd-on").onchange = e => { settings.hdOn = e.target.checked; applySettings(); relayout(currentOffsetSafe()); };
