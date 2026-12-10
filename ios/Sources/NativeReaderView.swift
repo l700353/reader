@@ -1,0 +1,392 @@
+import SwiftUI
+import UIKit
+
+/// 原生阅读页
+struct NativeReaderView: View {
+
+    let book: BookMeta
+    let onClose: () -> Void
+
+    @State private var chapters: [Chapter] = []
+    @State private var chapterIndex = 0
+    @State private var pages: [Paginator.Page] = []
+    @State private var pageIndex = 0
+    @State private var showBars = true
+    @State private var showTOC = false
+    @State private var showSettings = false
+    @State private var loading = true
+    @State private var lastSize: CGSize = .zero
+
+    /// 单例，@Observable 会自动追踪
+    private var settings: ReaderSettings { ReaderSettings.shared }
+
+    private var chapter: Chapter? {
+        chapters.indices.contains(chapterIndex) ? chapters[chapterIndex] : nil
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let textSize = contentSize(in: geo.size)
+
+            ZStack {
+                settings.theme.background.ignoresSafeArea()
+
+                if loading {
+                    ProgressView()
+                } else if pages.isEmpty {
+                    Text("这一章没有正文")
+                        .foregroundStyle(settings.theme.secondary)
+                } else {
+                    TabView(selection: $pageIndex) {
+                        ForEach(pages.indices, id: \.self) { i in
+                            PageTextView(text: pages[i].text, settings: settings)
+                                .padding(.horizontal, settings.padding)
+                                .padding(.vertical, verticalPadding(in: geo.size))
+                                .tag(i)
+                        }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .ignoresSafeArea()
+                    .onChange(of: pageIndex) { _, _ in saveProgress() }
+                }
+
+                // 左 / 中 / 右 三个点击区
+                HStack(spacing: 0) {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { turnPage(-1) }
+                    Color.clear.contentShape(Rectangle()).onTapGesture { showBars.toggle() }
+                    Color.clear.contentShape(Rectangle()).onTapGesture { turnPage(1) }
+                }
+                .ignoresSafeArea()
+
+                if showBars {
+                    topBar
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    bottomBar
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: showBars)
+            .onChange(of: geo.size) { _, newSize in
+                guard newSize != lastSize, newSize.width > 0 else { return }
+                lastSize = newSize
+                if !loading {
+                    repaginate(size: contentSize(in: newSize), keepOffset: currentOffset)
+                }
+            }
+            .onAppear {
+                lastSize = geo.size
+                load(size: contentSize(in: geo.size))
+            }
+        }
+        .sheet(isPresented: $showTOC) {
+            TOCSheet(chapters: chapters,
+                     current: chapterIndex,
+                     theme: settings.theme) { idx in
+                showTOC = false
+                goChapter(idx)
+            }
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsSheet()
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    // MARK: 布局
+
+    private func verticalPadding(in size: CGSize) -> CGFloat {
+        size.height * 0.055
+    }
+
+    private func contentSize(in size: CGSize) -> CGSize {
+        let v = verticalPadding(in: size)
+        return CGSize(width: max(80, size.width - settings.padding * 2),
+                      height: max(80, size.height - v * 2))
+    }
+
+    private var currentOffset: Int {
+        pages.indices.contains(pageIndex) ? pages[pageIndex].offset : 0
+    }
+
+    // MARK: 顶栏
+
+    private var topBar: some View {
+        HStack {
+            Button {
+                saveProgress()
+                onClose()
+            } label: {
+                HStack(spacing: 2) {
+                    Image(systemName: "chevron.left")
+                    Text("书架")
+                }
+                .font(.system(size: 16))
+            }
+            Spacer()
+            Text(book.title)
+                .font(.system(size: 15, weight: .medium))
+                .lineLimit(1)
+            Spacer()
+            Color.clear.frame(width: 56)
+        }
+        .foregroundStyle(settings.theme.foreground)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+        .background(settings.theme.background.opacity(0.97))
+    }
+
+    // MARK: 底栏
+
+    private var bottomBar: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                Button("上一章") { goChapter(chapterIndex - 1) }
+                    .font(.system(size: 15))
+
+                Slider(
+                    value: Binding(
+                        get: { Double(pageIndex) },
+                        set: { pageIndex = Int($0.rounded()) }
+                    ),
+                    in: 0...Double(max(1, pages.count - 1)),
+                    step: 1
+                )
+                .tint(Color(red: 0.85, green: 0.33, blue: 0.31))
+
+                Button("下一章") { goChapter(chapterIndex + 1) }
+                    .font(.system(size: 15))
+            }
+            .padding(.horizontal, 8)
+
+            HStack {
+                Button { showTOC = true } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: "list.bullet").font(.system(size: 19))
+                        Text("目录").font(.system(size: 13))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                Button { showSettings = true } label: {
+                    VStack(spacing: 5) {
+                        Text("Aa").font(.system(size: 19, weight: .medium, design: .serif))
+                        Text("界面").font(.system(size: 13))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .foregroundStyle(settings.theme.foreground)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(settings.theme.background.opacity(0.97))
+    }
+
+    // MARK: 数据
+
+    private func load(size: CGSize) {
+        chapters = BookStore.shared.chapters(of: book.id)
+        guard !chapters.isEmpty else {
+            loading = false
+            return
+        }
+        chapterIndex = min(max(0, book.chapter), chapters.count - 1)
+        repaginate(size: size, keepOffset: book.offset)
+        loading = false
+    }
+
+    private func repaginate(size: CGSize, keepOffset: Int) {
+        guard let ch = chapter else { pages = []; return }
+
+        let font = UIFont.systemFont(ofSize: settings.fontSize)
+        pages = Paginator.paginate(
+            text: ch.content,
+            size: size,
+            font: font,
+            lineSpacing: CGFloat(settings.lineHeight / 10),
+            paragraphSpacing: CGFloat(settings.paraSpacing / 10) * font.pointSize,
+            firstLineIndent: CGFloat(settings.indent) * font.pointSize
+        )
+        pageIndex = min(Paginator.pageIndex(forOffset: keepOffset, in: pages),
+                        max(0, pages.count - 1))
+    }
+
+    private func turnPage(_ delta: Int) {
+        let next = pageIndex + delta
+        if next < 0 {
+            goChapter(chapterIndex - 1, toLastPage: true)
+        } else if next >= pages.count {
+            goChapter(chapterIndex + 1)
+        } else {
+            pageIndex = next
+        }
+    }
+
+    private func goChapter(_ idx: Int, toLastPage: Bool = false) {
+        guard chapters.indices.contains(idx) else { return }
+        chapterIndex = idx
+        repaginate(size: lastSize == .zero ? CGSize(width: 350, height: 700) : contentSize(in: lastSize),
+                   keepOffset: 0)
+        if toLastPage { pageIndex = max(0, pages.count - 1) }
+        saveProgress()
+    }
+
+    private func saveProgress() {
+        guard !pages.isEmpty else { return }
+        let offset = currentOffset
+        let inChapter = pages.count > 1 ? Double(pageIndex) / Double(pages.count) : 0
+        let percent = Int((Double(chapterIndex) + inChapter) / Double(max(1, chapters.count)) * 100)
+        BookStore.shared.updateProgress(id: book.id,
+                                        chapter: chapterIndex,
+                                        offset: offset,
+                                        percent: min(99, percent))
+    }
+}
+
+// MARK: - 单页（UITextView 渲染，排版和分页引擎一致）
+
+struct PageTextView: UIViewRepresentable {
+
+    let text: String
+    let settings: ReaderSettings
+
+    func makeUIView(context: Context) -> UITextView {
+        let tv = UITextView()
+        tv.isEditable = false
+        tv.isScrollEnabled = false
+        tv.backgroundColor = .clear
+        tv.textContainerInset = .zero
+        tv.textContainer.lineFragmentPadding = 0
+        tv.isSelectable = true
+        tv.dataDetectorTypes = []
+        return tv
+    }
+
+    func updateUIView(_ tv: UITextView, context: Context) {
+        tv.attributedText = attributed()
+        tv.backgroundColor = .clear
+    }
+
+    private func attributed() -> NSAttributedString {
+        let font = UIFont.systemFont(ofSize: settings.fontSize)
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = settings.lineHeight / 10
+        style.paragraphSpacing = (settings.paraSpacing / 10) * font.pointSize
+        style.firstLineHeadIndent = settings.indent * font.pointSize
+        style.alignment = .justified
+        style.lineBreakMode = .byWordWrapping
+
+        return NSAttributedString(string: text, attributes: [
+            .font: font,
+            .paragraphStyle: style,
+            .foregroundColor: UIColor(settings.theme.foreground)
+        ])
+    }
+}
+
+// MARK: - 目录
+
+struct TOCSheet: View {
+
+    let chapters: [Chapter]
+    let current: Int
+    let theme: ReaderSettings.Theme
+    let onPick: (Int) -> Void
+
+    @State private var query = ""
+    @Environment(\.dismiss) private var dismiss
+
+    private var filtered: [(Int, Chapter)] {
+        chapters.enumerated()
+            .filter { query.isEmpty || $0.element.title.localizedCaseInsensitiveContains(query) }
+            .map { ($0.offset, $0.element) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(filtered, id: \.0) { item in
+                let (idx, ch) = item
+                Button {
+                    onPick(idx)
+                } label: {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(ch.title.isEmpty ? "第 \(idx + 1) 章" : ch.title)
+                                .font(.system(size: 17))
+                                .foregroundStyle(idx == current
+                                                 ? Color(red: 0.75, green: 0.22, blue: 0.17)
+                                                 : .primary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            Text(ch.wordText)
+                                .font(.system(size: 13.5))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if idx == current {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(Color(red: 0.84, green: 0.47, blue: 0.24))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            .listStyle(.plain)
+            .searchable(text: $query, prompt: "搜索章节标题")
+            .navigationTitle("目录")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("关闭") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 设置（占位，下一步接完整排版）
+
+struct SettingsSheet: View {
+
+    @Environment(\.dismiss) private var dismiss
+    private var settings: ReaderSettings { ReaderSettings.shared }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("字号") {
+                    HStack {
+                        Text("\(Int(settings.fontSize))")
+                            .monospacedDigit()
+                            .frame(width: 34, alignment: .leading)
+                        Slider(value: Binding(
+                            get: { settings.fontSize },
+                            set: { settings.fontSize = $0 }
+                        ), in: 14...34, step: 1)
+                    }
+                }
+                Section("主题") {
+                    Picker("主题", selection: Binding(
+                        get: { settings.theme },
+                        set: { settings.theme = $0 }
+                    )) {
+                        Text("日间").tag(ReaderSettings.Theme.light)
+                        Text("护眼").tag(ReaderSettings.Theme.sepia)
+                        Text("夜间").tag(ReaderSettings.Theme.dark)
+                    }
+                    .pickerStyle(.segmented)
+                }
+            }
+            .navigationTitle("界面")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+    }
+}
