@@ -29,27 +29,61 @@
   body{transition:background .25s,color .25s;}
   button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
 
-  /* ══════════ 书架 ══════════ */
-  #shelf{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 16px) 18px 40px;}
-  .shelf-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;}
-  .shelf-head h1{font-size:26px;margin:0;letter-spacing:.5px;}
-  .shelf-head span{font-size:13px;color:var(--sub);}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:20px 16px;}
-  .book{cursor:pointer;}
-  .cover{
-    position:relative;aspect-ratio:3/4.2;border-radius:6px;overflow:hidden;
-    box-shadow:0 2px 10px rgba(0,0,0,.10),0 0 0 1px rgba(0,0,0,.04);
-    display:flex;align-items:center;justify-content:center;padding:10px;
+  /* ══════════ 书架（列表式） ══════════ */
+  #shelf{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+
+  .shelf-top{
+    position:sticky;top:0;z-index:12;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:calc(env(safe-area-inset-top) + 12px) 18px 14px;
+    background:linear-gradient(180deg,#8d6a55,#74523f);
+    color:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12);
   }
-  .cover .t{font-size:14px;line-height:1.4;text-align:center;font-weight:600;position:relative;z-index:1;
-    display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;}
-  .cover .prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(0,0,0,.07);}
-  .cover .prog i{display:block;height:100%;background:var(--accent);}
-  .meta{margin-top:8px;}
-  .meta b{display:block;font-size:13px;font-weight:500;line-height:1.35;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-  .meta small{font-size:11px;color:var(--sub);}
-  .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--sub);font-size:15px;pointer-events:none;}
+  .shelf-top .st-title{font-size:20px;font-weight:600;letter-spacing:.5px;}
+  .shelf-top .st-actions{display:flex;gap:6px;}
+  .shelf-top button{color:#fff;padding:6px;display:flex;align-items:center;opacity:.92;}
+  .shelf-top button:active{opacity:.6;}
+
+  .searchbar{display:none;padding:10px 16px;background:color-mix(in srgb,var(--bg) 96%,#000);}
+  .searchbar.on{display:block;}
+  .searchbar input{width:100%;border:none;outline:none;background:color-mix(in srgb,var(--fg) 7%,transparent);
+    color:var(--fg);font-size:15px;padding:9px 14px;border-radius:10px;font-family:inherit;}
+
+  .list{display:flex;flex-direction:column;padding-bottom:calc(env(safe-area-inset-bottom) + 90px);}
+
+  .item{display:flex;gap:14px;padding:14px 16px;position:relative;align-items:flex-start;}
+  .item:active{background:color-mix(in srgb,var(--fg) 5%,transparent);}
+
+  .item .cov{
+    width:62px;height:86px;flex:none;border-radius:2px;background:#fff;
+    border:1px solid rgba(0,0,0,.07);overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 1px 3px rgba(0,0,0,.10);
+  }
+  .item .cov span{
+    writing-mode:vertical-rl;text-orientation:upright;
+    font-size:13px;line-height:1.1;color:#b03a2e;letter-spacing:1px;font-weight:500;
+    max-height:74px;overflow:hidden;
+  }
+
+  .item .info{flex:1;min-width:0;padding-right:46px;}
+  .item .t{font-size:17px;font-weight:500;line-height:1.3;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .item .r{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub);
+    margin-top:7px;overflow:hidden;white-space:nowrap;}
+  .item .r span{overflow:hidden;text-overflow:ellipsis;}
+  .item .r svg{flex:none;opacity:.55;}
+
+  .item .badge{
+    position:absolute;right:16px;top:15px;
+    background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--sub);
+    font-size:11px;padding:2px 8px;border-radius:10px;font-variant-numeric:tabular-nums;
+  }
+  .item .bar{position:absolute;left:16px;right:16px;bottom:0;height:1px;
+    background:color-mix(in srgb,var(--line) 70%,transparent);}
+
+  .empty{position:absolute;left:0;right:0;top:40%;display:flex;flex-direction:column;
+    align-items:center;gap:10px;color:var(--sub);font-size:15px;pointer-events:none;}
   .empty b{font-size:17px;color:var(--fg);font-weight:500;}
 
   .fab{
@@ -154,8 +188,19 @@
 
 <!-- 书架 -->
 <div id="shelf">
-  <div class="shelf-head"><h1>书架</h1><span id="count">0 本</span></div>
-  <div class="grid" id="grid"></div>
+  <div class="shelf-top">
+    <div class="st-title">全部</div>
+    <div class="st-actions">
+      <button id="btn-search" aria-label="搜索">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+      <button id="btn-more" aria-label="更多">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="searchbar" id="searchbar"><input id="searchinput" type="search" placeholder="搜索书名"></div>
+  <div class="list" id="list"></div>
   <div class="empty" id="empty"><b>书架是空的</b><span>点右下角 + 导入 TXT 文件</span></div>
 </div>
 <button class="fab" id="import">+</button>
@@ -358,27 +403,66 @@ function splitChapters(text){
 /* ════════════════ 书架 ════════════════ */
 let books = [];
 
+/* ── 图标 ── */
+const SVG_USER = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>';
+const SVG_CLOCK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>';
+const SVG_BOOK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 0 4 23.5z"/><path d="M4 5.5v15"/></svg>';
+
+let filterText = "";
+let sortMode = localStorage.getItem("sortMode") || "recent";
+
+function relTime(ts){
+  if(!ts) return "还没读过";
+  const d = Date.now() - ts;
+  const m = Math.floor(d / 60000);
+  if(m < 1) return "刚刚";
+  if(m < 60) return m + " 分钟前";
+  const h = Math.floor(m / 60);
+  if(h < 24) return h + " 小时前";
+  const day = Math.floor(h / 24);
+  if(day === 1) return "昨天";
+  if(day < 7) return day + " 天前";
+  const dt = new Date(ts);
+  return `${dt.getMonth()+1}月${dt.getDate()}日`;
+}
+
+function lastReadText(b){
+  if(b.lastChapterTitle) return b.lastChapterTitle;
+  const total = chapterCountOf(b);
+  if(!b.percent) return "尚未开始阅读";
+  const cur = (b.chapter || 0) + 1;
+  return `读到第 ${cur} / ${total} 章 · ${b.percent}%`;
+}
+
 async function refreshShelf(){
-  books = (await dbAll()).sort((a,b) => (b.lastRead||0) - (a.lastRead||0));
-  const grid = document.getElementById("grid");
-  grid.innerHTML = "";
-  document.getElementById("count").textContent = books.length + " 本";
+  books = await dbAll();
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  let shown = filterText
+    ? books.filter(b => b.title.toLowerCase().includes(filterText.toLowerCase()))
+    : books.slice();
+  if(sortMode === "title") shown.sort((a,b) => a.title.localeCompare(b.title, "zh"));
+  else shown.sort((a,b) => (b.lastRead||0) - (a.lastRead||0));
+
   document.getElementById("empty").style.display = books.length ? "none" : "flex";
 
-  for(const b of books){
+  for(const b of shown){
     const el = document.createElement("div");
-    el.className = "book";
-    const pct = b.percent || 0;
-    const h = hueOf(b.title);
+    el.className = "item";
     el.innerHTML = `
-      <div class="cover" style="background:linear-gradient(158deg,hsl(${h} 46% 87%),hsl(${(h+36)%360} 54% 71%));">
-        <div class="t" style="color:hsl(${h} 42% 22%)">${escapeHTML(b.title)}</div>
-        <div class="prog"><i style="width:${pct}%"></i></div>
+      <div class="cov"><span>${escapeHTML(b.title)}</span></div>
+      <div class="info">
+        <div class="t">${escapeHTML(b.title)}</div>
+        <div class="r">${SVG_USER}<span>${escapeHTML(b.author || "未知作者")}</span></div>
+        <div class="r">${SVG_CLOCK}<span>${relTime(b.lastRead)}</span></div>
+        <div class="r">${SVG_BOOK}<span>${escapeHTML(lastReadText(b))}</span></div>
       </div>
-      <div class="meta"><b>${escapeHTML(b.title)}</b><small>${chapterCountOf(b)} 章 · ${pct?pct+"%":"未读"}</small></div>`;
+      <div class="badge">${chapterCountOf(b)}</div>
+      <div class="bar"></div>`;
     el.onclick = () => openBook(b.id);
     el.oncontextmenu = e => { e.preventDefault(); askDelete(b); };
-    grid.appendChild(el);
+    list.appendChild(el);
   }
 }
 
@@ -400,6 +484,22 @@ function askDelete(b){
 }
 
 /* ════════════════ 导入 ════════════════ */
+/* 搜索 / 排序 */
+$("btn-search").onclick = () => {
+  const bar = $("searchbar");
+  const on = bar.classList.toggle("on");
+  if(on){ $("searchinput").focus(); }
+  else { $("searchinput").value = ""; filterText = ""; refreshShelf(); }
+};
+$("searchinput").oninput = e => { filterText = e.target.value.trim(); refreshShelf(); };
+
+$("btn-more").onclick = () => {
+  sortMode = (sortMode === "recent") ? "title" : "recent";
+  localStorage.setItem("sortMode", sortMode);
+  toast(sortMode === "recent" ? "按最近阅读排序" : "按书名排序");
+  refreshShelf();
+};
+
 document.getElementById("import").onclick = () => document.getElementById("picker").click();
 
 document.getElementById("picker").onchange = async e => {
@@ -624,6 +724,7 @@ function saveMeta(){
     offset: cur.offset ?? 0,
     percent: cur.percent ?? 0,
     lastRead: cur.lastRead ?? Date.now(),
+    lastChapterTitle: (cur.chapters && cur.chapters[curChapter]) ? cur.chapters[curChapter].title : (cur.lastChapterTitle || ""),
     marks: cur.marks || [],
     chapterCount: cur.chapters ? cur.chapters.length : (cur.chapterCount || 0)
   };
