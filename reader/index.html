@@ -217,6 +217,119 @@
   /* ══════════ 替换净化 ══════════ */
   #clean{position:fixed;inset:0;background:var(--bg);z-index:60;display:none;flex-direction:column;}
   #clean.on{display:flex;}
+
+  #clean .ch{
+    display:flex;align-items:center;gap:10px;
+    padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;
+    border-bottom:1px solid var(--line);
+  }
+  #clean .ch button{color:var(--fg);padding:6px;flex:none;opacity:.8;}
+  .csearch{
+    flex:1;display:flex;align-items:center;gap:8px;
+    background:color-mix(in srgb,var(--fg) 7%,transparent);
+    border-radius:19px;padding:8px 14px;color:var(--sub);
+  }
+  .csearch input{
+    flex:1;border:none;outline:none;background:transparent;
+    color:var(--fg);font-size:15px;font-family:inherit;min-width:0;
+  }
+
+  #clean .cb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+
+  .rule{
+    display:flex;align-items:center;gap:12px;
+    padding:17px 14px;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  }
+  .rule .rs{
+    width:21px;height:21px;flex:none;border-radius:4px;
+    border:1.8px solid color-mix(in srgb,var(--fg) 30%,transparent);
+    appearance:none;-webkit-appearance:none;background:transparent;position:relative;
+  }
+  .rule .rs:checked{background:var(--accent);border-color:var(--accent);}
+  .rule .rs:checked::after{
+    content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;
+    border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
+  }
+  .rule .rt{flex:1;min-width:0;}
+  .rule .rn{
+    font-size:16px;color:var(--fg);line-height:1.35;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .rule .tag{color:var(--sub);font-size:14px;}
+  .rule .sw{
+    width:46px;height:27px;border-radius:14px;flex:none;position:relative;
+    background:color-mix(in srgb,var(--fg) 14%,transparent);transition:background .2s;
+  }
+  .rule .sw i{
+    position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:11px;
+    background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.22);
+  }
+  .rule .sw.on{background:var(--accent);}
+  .rule .sw.on i{transform:translateX(19px);}
+  .rule .ico{color:var(--fg);opacity:.55;padding:4px;flex:none;}
+
+  .emptyrule{color:var(--sub);font-size:14px;padding:60px 0;text-align:center;line-height:2;}
+
+  /* 底部操作栏 */
+  .cf{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 14px calc(env(safe-area-inset-bottom) + 12px);
+    border-top:1px solid var(--line);background:var(--bg);
+  }
+  .cf .allsel{display:flex;align-items:center;gap:9px;flex:1;font-size:15px;color:var(--fg);}
+  .cf .allsel input{
+    width:21px;height:21px;border-radius:4px;appearance:none;-webkit-appearance:none;
+    border:1.8px solid color-mix(in srgb,var(--fg) 30%,transparent);position:relative;background:transparent;
+  }
+  .cf .allsel input:checked{background:var(--accent);border-color:var(--accent);}
+  .cf .allsel input:checked::after{
+    content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;
+    border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
+  }
+  .cf button{
+    padding:9px 18px;border-radius:9px;font-size:15px;
+    border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg);
+  }
+  .cf button:active{background:color-mix(in srgb,var(--fg) 6%,transparent);}
+
+  /* 编辑表单 */
+  .rform{padding:20px 18px;display:flex;flex-direction:column;gap:16px;}
+  .rform .fl{display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--sub);}
+  .rform input{
+    width:100%;padding:13px 15px;border-radius:11px;border:1px solid var(--line);
+    background:var(--bg);color:var(--fg);font-size:15px;font-family:inherit;outline:none;
+  }
+  .rform input:focus{border-color:var(--accent);}
+  .rform .erow{display:flex;gap:12px;margin-top:4px;}
+  .rform .erow button{flex:1;padding:14px;border-radius:12px;font-size:16px;
+    border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg);}
+  .rform .erow .primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500;}
+  .rtip{font-size:12.5px;color:var(--sub);line-height:1.95;margin:6px 0 0;}
+  .rtip code{background:color-mix(in srgb,var(--fg) 6%,transparent);padding:1px 5px;border-radius:4px;
+    font-family:ui-monospace,Menlo,monospace;font-size:12px;}
+
+  /* 净化页右上角菜单 */
+  #clean-menu{
+    position:fixed;right:0;top:calc(env(safe-area-inset-top) + 52px);
+    width:56%;max-width:290px;background:var(--card);
+    box-shadow:-8px 12px 34px rgba(0,0,0,.20);border-radius:12px 0 0 12px;
+    padding:6px 0;display:none;z-index:70;
+  }
+  #clean-menu.on{display:block;}
+  #clean-menu .mi{display:flex;align-items:center;gap:16px;padding:17px 22px;font-size:16px;color:var(--fg);}
+  #clean-menu .mi:active{background:color-mix(in srgb,var(--fg) 6%,transparent);}
+
+  #toast{
+    position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(12px);
+    background:rgba(30,30,30,.9);color:#fff;font-size:13px;padding:9px 16px;border-radius:20px;
+    opacity:0;transition:.25s;pointer-events:none;z-index:80;white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis;
+  }
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+  input[type=file]{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
+
+  /* ══════════ 替换净化 ══════════ */
+  #clean{position:fixed;inset:0;background:var(--bg);z-index:60;display:none;flex-direction:column;}
+  #clean.on{display:flex;}
   #clean .ch{
     padding:calc(env(safe-area-inset-top) + 14px) 18px 12px;
     display:flex;align-items:center;justify-content:space-between;
@@ -333,23 +446,55 @@
 </div>
 
 <div id="clean">
-  <div class="ch"><span>替换净化</span><button id="clean-close">完成</button></div>
-  <div class="cb">
-    <div id="rulelist"></div>
-    <div class="rform">
-      <input id="r-name" placeholder="规则名称（可选，比如「去广告」）">
-      <input id="r-pattern" placeholder="正则表达式，例如：本章未完.*?请收藏" autocapitalize="off" autocorrect="off">
-      <input id="r-replace" placeholder="替换为（留空表示删除匹配内容）">
-      <button id="r-add">添加规则</button>
+  <div class="ch">
+    <button id="clean-back" aria-label="返回">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="csearch">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="clean-search" placeholder="替换净化-搜索" autocapitalize="off" autocorrect="off">
     </div>
-    <p class="rtip">
-      规则按顺序作用在正文和章节标题上，常用于：<br>
-      · 删广告尾巴：<code>本章未完.*?请收藏</code> → 留空<br>
-      · 统一引号：<code>“([^”]*)”</code> → <code>「$1」</code><br>
-      · 去多余空行：<code>\n{3,}</code> → <code>\n\n</code>
-    </p>
+    <button id="clean-more-menu" aria-label="更多">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+    </button>
+  </div>
+
+  <div class="cb" id="clean-body">
+    <div id="rulelist"></div>
+  </div>
+
+  <!-- 编辑视图 -->
+  <div class="cb" id="clean-editor" style="display:none">
+    <div class="rform">
+      <label class="fl">名称<input id="e-name" placeholder="比如：去广告"></label>
+      <label class="fl">分组<input id="e-group" placeholder="比如：排版 / 标点（可留空）"></label>
+      <label class="fl">正则表达式<input id="e-pattern" placeholder="例如：本章未完.*?请收藏" autocapitalize="off" autocorrect="off"></label>
+      <label class="fl">替换为<input id="e-replace" placeholder="留空表示删除匹配到的内容"></label>
+      <div class="erow">
+        <button id="e-save" class="primary">保存</button>
+        <button id="e-cancel">取消</button>
+      </div>
+      <p class="rtip">
+        正则示例：<br>
+        · 删广告 → <code>本章未完.*?请收藏</code>，替换留空<br>
+        · 换引号 → <code>“([^”]*)”</code> → <code>「$1」</code>
+      </p>
+    </div>
+  </div>
+
+  <div class="cf" id="clean-foot">
+    <label class="allsel"><input type="checkbox" id="sel-all"><span id="sel-text">全选（0/0）</span></label>
+    <button id="btn-invert">反选</button>
+    <button id="btn-del">删除</button>
+  </div>
+
+  <div id="clean-menu">
+    <div class="mi" id="cm-new"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>新建替换</span></div>
+    <div class="mi" id="cm-local"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l4 4-4 4"/><path d="M3 12h10"/></svg><span>本地导入</span></div>
+    <div class="mi" id="cm-net"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 13.4 0 17M12 3.5c-2.5 2.6-2.5 13.4 0 17"/></svg><span>网络导入</span></div>
   </div>
 </div>
+<input type="file" id="rule-picker" accept=".json,application/json" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 <div id="toast"></div>
 
 <script>
@@ -619,93 +764,255 @@ function askDelete(b){
 
 /* ════════════════ 导入 ════════════════ */
 
-/* ════════════════ 替换净化 ════════════════ */
+/* ════════════════ 替换净化 ════════════════
+   规则格式与 legado 的「替换净化」兼容：
+   { name, group, pattern, replacement, isEnabled }
+   本地导入 / 网络导入都吃这种 JSON（数组或单个对象都行）。
+*/
 const CLEAN_KEY = "reader-clean-rules";
 let cleanRules = [];
 try { cleanRules = JSON.parse(localStorage.getItem(CLEAN_KEY) || "[]"); } catch(e) { cleanRules = []; }
 
-function saveCleanRules(){
-  localStorage.setItem(CLEAN_KEY, JSON.stringify(cleanRules));
-}
+let cleanQuery = "";
+let editingIndex = -1;
 
-/** 把规则逐条作用到文本上。正则写错就跳过，不影响阅读 */
+function saveCleanRules(){ localStorage.setItem(CLEAN_KEY, JSON.stringify(cleanRules)); }
+
+/** 把规则逐条作用到文本。正则写错就跳过，不影响阅读 */
 function applyClean(text){
   if(!cleanRules.length || !text) return text;
   let out = text;
   for(const r of cleanRules){
     if(!r.enabled || !r.pattern) continue;
-    try{
-      out = out.replace(new RegExp(r.pattern, "g"), r.replace || "");
-    }catch(e){ /* 正则无效，忽略这条 */ }
+    try{ out = out.replace(new RegExp(r.pattern, "g"), r.replace || ""); }catch(e){}
   }
   return out;
 }
 
+/** 兼容 legado 导出的字段名 */
+function normalizeRule(raw){
+  if(!raw || typeof raw !== "object") return null;
+  const pattern = raw.pattern || raw.rule || "";
+  if(!pattern) return null;
+  return {
+    id: String(raw.id || ("r" + Math.random().toString(36).slice(2, 9))),
+    name: String(raw.name || raw.title || "未命名规则"),
+    group: String(raw.group || ""),
+    pattern: String(pattern),
+    replace: String(raw.replacement !== undefined ? raw.replacement : (raw.replace || "")),
+    enabled: raw.isEnabled !== undefined ? !!raw.isEnabled : (raw.enabled !== false)
+  };
+}
+
 function renderRules(){
   const box = document.getElementById("rulelist");
-  if(!cleanRules.length){
-    box.innerHTML = '<div class="emptyrule">还没有规则</div>';
+  const list = cleanRules
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => !cleanQuery ||
+      (r.name + " " + r.group + " " + r.pattern).toLowerCase().includes(cleanQuery.toLowerCase()));
+
+  if(!list.length){
+    box.innerHTML = '<div class="emptyrule">' +
+      (cleanRules.length ? "没有匹配的规则" : "还没有规则<br>点右上角 ⋮ 新建或导入") + "</div>";
+    updateSelText();
     return;
   }
-  box.innerHTML = cleanRules.map((r, i) => `
+
+  box.innerHTML = list.map(({ r, i }) => `
     <div class="rule">
-      <div class="sw ${r.enabled ? "on" : ""}" data-t="${i}"><i></i></div>
+      <input type="checkbox" class="rs" data-sel="${i}">
       <div class="rt">
-        <div class="rn">${escapeHTML(r.name || "未命名规则")}</div>
-        <div class="rp">${escapeHTML(r.pattern)}${r.replace ? ' → <b>' + escapeHTML(r.replace) + '</b>' : ' → <b>删除</b>'}</div>
+        <div class="rn">${escapeHTML(r.name)}${r.group ? ' <span class="tag">(' + escapeHTML(r.group) + ')</span>' : ''}</div>
       </div>
-      <button class="rx" data-d="${i}">删除</button>
+      <div class="sw ${r.enabled ? "on" : ""}" data-t="${i}"><i></i></div>
+      <button class="ico" data-e="${i}" aria-label="编辑">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6.5 15.5 15 7l2 2-8.5 8.5-3 .5z"/><path d="M14 4.5 17.5 8"/></svg>
+      </button>
     </div>`).join("");
 
   box.querySelectorAll("[data-t]").forEach(el => {
     el.onclick = () => {
-      const i = +el.dataset.t;
-      cleanRules[i].enabled = !cleanRules[i].enabled;
+      cleanRules[+el.dataset.t].enabled = !cleanRules[+el.dataset.t].enabled;
       saveCleanRules(); renderRules(); rerenderIfOpen();
     };
   });
-  box.querySelectorAll("[data-d]").forEach(el => {
-    el.onclick = () => {
-      cleanRules.splice(+el.dataset.d, 1);
-      saveCleanRules(); renderRules(); rerenderIfOpen();
-    };
+  box.querySelectorAll("[data-e]").forEach(el => {
+    el.onclick = () => openEditor(+el.dataset.e);
   });
+  box.querySelectorAll("[data-sel]").forEach(el => {
+    el.onchange = updateSelText;
+  });
+  updateSelText();
 }
 
-/** 规则变了，如果正在读书就把当前章节重排一遍 */
+function updateSelText(){
+  const all = document.querySelectorAll(".rule .rs");
+  const checked = [...all].filter(x => x.checked).length;
+  document.getElementById("sel-text").textContent = `全选（${checked}/${all.length}）`;
+  const selAll = document.getElementById("sel-all");
+  selAll.checked = all.length > 0 && checked === all.length;
+}
+
+/* ── 编辑 ── */
+function openEditor(i){
+  editingIndex = i;
+  const r = i >= 0 ? cleanRules[i] : { name: "", group: "", pattern: "", replace: "" };
+  document.getElementById("e-name").value = r.name || "";
+  document.getElementById("e-group").value = r.group || "";
+  document.getElementById("e-pattern").value = r.pattern || "";
+  document.getElementById("e-replace").value = r.replace || "";
+  document.getElementById("clean-body").style.display = "none";
+  document.getElementById("clean-editor").style.display = "block";
+  document.getElementById("clean-foot").style.display = "none";
+}
+
+function closeEditor(){
+  editingIndex = -1;
+  document.getElementById("clean-body").style.display = "block";
+  document.getElementById("clean-editor").style.display = "none";
+  document.getElementById("clean-foot").style.display = "flex";
+}
+
+document.getElementById("e-save").onclick = () => {
+  const pattern = document.getElementById("e-pattern").value.trim();
+  if(!pattern){ toast("正则表达式不能为空"); return; }
+  try { new RegExp(pattern); } catch(e){ toast("正则写错了：" + e.message, 3000); return; }
+
+  const rule = {
+    id: editingIndex >= 0 ? cleanRules[editingIndex].id : "r" + Date.now().toString(36),
+    name: document.getElementById("e-name").value.trim() || "未命名规则",
+    group: document.getElementById("e-group").value.trim(),
+    pattern,
+    replace: document.getElementById("e-replace").value,
+    enabled: editingIndex >= 0 ? cleanRules[editingIndex].enabled : true
+  };
+
+  if(editingIndex >= 0) cleanRules[editingIndex] = rule;
+  else cleanRules.unshift(rule);
+
+  saveCleanRules(); closeEditor(); renderRules(); rerenderIfOpen();
+  toast(editingIndex >= 0 ? "已保存" : "规则已添加");
+};
+document.getElementById("e-cancel").onclick = closeEditor;
+
+/* ── 开关面板 ── */
+document.getElementById("mi-clean").onclick = () => {
+  closeMenu();
+  closeEditor();
+  renderRules();
+  document.getElementById("clean").classList.add("on");
+};
+document.getElementById("clean-back").onclick = () => {
+  closeEditor();
+  document.getElementById("clean").classList.remove("on");
+};
+
+/* 搜索 */
+document.getElementById("clean-search").oninput = e => {
+  cleanQuery = e.target.value.trim();
+  renderRules();
+};
+
+/* 全选 / 反选 / 删除 */
+document.getElementById("sel-all").onchange = e => {
+  document.querySelectorAll(".rule .rs").forEach(x => x.checked = e.target.checked);
+  updateSelText();
+};
+document.getElementById("btn-invert").onclick = () => {
+  document.querySelectorAll(".rule .rs").forEach(x => x.checked = !x.checked);
+  updateSelText();
+};
+document.getElementById("btn-del").onclick = () => {
+  // 取真实下标（搜索过滤时 DOM 下标不等于数组下标），并从大到小删避免错位
+  const reals = [...document.querySelectorAll(".rule .rs")]
+    .filter(x => x.checked)
+    .map(x => +x.dataset.sel)
+    .sort((a, b) => b - a);
+
+  if(!reals.length){ toast("先选中要删除的规则"); return; }
+  if(!confirm(`删除选中的 ${reals.length} 条规则？`)) return;
+
+  reals.forEach(i => cleanRules.splice(i, 1));
+  saveCleanRules(); renderRules(); rerenderIfOpen();
+  toast(`已删除 ${reals.length} 条`);
+};
+
+/* ── 右上角菜单 ── */
+const cleanMenu = document.getElementById("clean-menu");
+document.getElementById("clean-more-menu").onclick = e => {
+  e.stopPropagation();
+  cleanMenu.classList.toggle("on");
+};
+document.addEventListener("click", e => {
+  if(!cleanMenu.contains(e.target) && !e.target.closest("#clean-more-menu")) {
+    cleanMenu.classList.remove("on");
+  }
+});
+document.getElementById("cm-new").onclick = () => { cleanMenu.classList.remove("on"); openEditor(-1); };
+
+/* 本地导入 */
+document.getElementById("cm-local").onclick = () => {
+  cleanMenu.classList.remove("on");
+  document.getElementById("rule-picker").click();
+};
+document.getElementById("rule-picker").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if(!f) return;
+  try{
+    const txt = await f.text();
+    importRules(txt);
+  }catch(err){ toast("读取失败：" + err.message, 3000); }
+});
+
+/* 网络导入 */
+document.getElementById("cm-net").onclick = async () => {
+  cleanMenu.classList.remove("on");
+  const url = prompt("输入规则文件的地址（JSON）", "https://");
+  if(!url || !/^https?:\/\//i.test(url)) return;
+  toast("正在下载…", 30000);
+  try{
+    const res = await fetch(url, { cache: "no-store" });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    importRules(await res.text());
+  }catch(err){
+    toast("下载失败：" + err.message + "（可能是跨域限制）", 4200);
+  }
+};
+
+/** 导入：既吃 legado 的数组，也吃单个对象，还吃 { rules: [...] } */
+function importRules(text){
+  let data;
+  try{ data = JSON.parse(text); }catch(e){ toast("不是合法的 JSON", 3000); return; }
+
+  let arr = [];
+  if(Array.isArray(data)) arr = data;
+  else if(Array.isArray(data.rules)) arr = data.rules;
+  else if(Array.isArray(data.replaceRules)) arr = data.replaceRules;
+  else arr = [data];
+
+  const normalized = arr.map(normalizeRule).filter(Boolean);
+  if(!normalized.length){ toast("没有解析到有效规则", 3000); return; }
+
+  const existing = new Set(cleanRules.map(r => r.pattern + "||" + r.replace));
+  let added = 0;
+  for(const r of normalized){
+    const key = r.pattern + "||" + r.replace;
+    if(existing.has(key)) continue;
+    cleanRules.push(r); existing.add(key); added++;
+  }
+
+  saveCleanRules(); renderRules(); rerenderIfOpen();
+  toast(`导入完成：新增 ${added} 条，跳过重复 ${normalized.length - added} 条`, 3000);
+}
+
+/** 规则变了，正在读书就重排当前章节 */
 function rerenderIfOpen(){
   if(!cur || !readerEl.classList.contains("on")) return;
   const off = firstVisibleOffset();
   renderChapter(curChapter, off, true);
 }
 
-document.getElementById("mi-clean").onclick = () => {
-  closeMenu();
-  renderRules();
-  document.getElementById("clean").classList.add("on");
-};
-document.getElementById("clean-close").onclick = () => {
-  document.getElementById("clean").classList.remove("on");
-};
-document.getElementById("r-add").onclick = () => {
-  const name = document.getElementById("r-name").value.trim();
-  const pattern = document.getElementById("r-pattern").value.trim();
-  const replace = document.getElementById("r-replace").value;
-
-  if(!pattern){ toast("请先填正则表达式"); return; }
-  try { new RegExp(pattern); } catch(e){ toast("正则写错了：" + e.message, 3000); return; }
-
-  cleanRules.push({ id: "r" + Date.now().toString(36), name, pattern, replace, enabled: true });
-  saveCleanRules();
-
-  document.getElementById("r-name").value = "";
-  document.getElementById("r-pattern").value = "";
-  document.getElementById("r-replace").value = "";
-
-  renderRules();
-  rerenderIfOpen();
-  toast("规则已添加");
-};
 renderRules();
 
 const pickerEl = document.getElementById("picker");
