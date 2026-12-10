@@ -15,6 +15,10 @@ final class BookStore {
 
     private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
+    private init() {
+        open()
+    }
+
     // MARK: 打开 / 建表
 
     func open() {
@@ -281,7 +285,8 @@ final class BookStore {
 
     /// 书架列表
     func books() -> [BookMeta] {
-        listBooks().compactMap { d in
+        open()
+        return listBooks().compactMap { d in
             guard let id = d["id"] as? String, !id.isEmpty else { return nil }
             return BookMeta(
                 id: id,
@@ -299,6 +304,7 @@ final class BookStore {
 
     /// 某本书的全部章节
     func chapters(of id: String) -> [Chapter] {
+        open()
         guard let d = getBook(id: id),
               let raw = d["chapters"] as? [[String: Any]] else { return [] }
         return raw.map {
@@ -310,6 +316,7 @@ final class BookStore {
     /// 导入一本新书
     @discardableResult
     func importBook(title: String, chapters: [Chapter]) -> String {
+        open()
         let id = "b" + String(Int(Date().timeIntervalSince1970 * 1000), radix: 36)
             + String(UUID().uuidString.prefix(4))
         saveBook([
@@ -330,11 +337,13 @@ final class BookStore {
 
     /// 删除一本书（对外接口）
     func remove(id: String) {
+        open()
         _ = deleteBook(id: id)
     }
 
     /// 只更新阅读进度
     func updateProgress(id: String, chapter: Int, offset: Int, percent: Int) {
+        open()
         guard let book = books().first(where: { $0.id == id }) else { return }
         saveBook([
             "id": book.id,
