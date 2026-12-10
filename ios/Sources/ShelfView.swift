@@ -12,6 +12,7 @@ struct ShelfView: View {
     @State private var openBook: BookMeta?
     @State private var errorText: String?
     @State private var showCleanRules = false
+    @ObservedObject private var external = ExternalFile.shared
 
     var body: some View {
         List {
@@ -113,13 +114,25 @@ struct ShelfView: View {
         } message: {
             Text(errorText ?? "")
         }
-        .onAppear(perform: reload)
+        .onAppear {
+            reload()
+            consumeExternalFile()
+        }
+        .onChange(of: external.pending) { _, _ in
+            consumeExternalFile()
+        }
     }
 
     private var filtered: [BookMeta] {
         let q = search.trimmingCharacters(in: .whitespaces)
         let list = q.isEmpty ? books : books.filter { $0.title.localizedCaseInsensitiveContains(q) }
         return list.sorted { $0.lastRead > $1.lastRead }
+    }
+
+    /// 处理外部传进来的文件（从「文件」App 用「阅读」打开）
+    private func consumeExternalFile() {
+        guard let url = external.take() else { return }
+        handleImport(.success([url]))
     }
 
     private func reload() {
