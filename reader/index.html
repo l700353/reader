@@ -2033,6 +2033,14 @@ async function openBook(id){
 
 $("back").onclick = () => {
   saveProgress();
+
+  // 装进 App 时，交给原生去关闭阅读页（原生书架在外面）
+  if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ui){
+    window.webkit.messageHandlers.ui.postMessage({"action": "close"});
+    return;
+  }
+
+  // 浏览器 / PWA：回到网页书架
   readerEl.classList.remove("on");
   closeTOC();
   refreshShelf();
