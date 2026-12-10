@@ -17,8 +17,7 @@ struct NativeReaderView: View {
     @State private var loading = true
     @State private var lastSize: CGSize = .zero
 
-    /// 单例，@Observable 会自动追踪
-    private var settings: ReaderSettings { ReaderSettings.shared }
+    @ObservedObject private var settings = ReaderSettings.shared
 
     private var chapter: Chapter? {
         chapters.indices.contains(chapterIndex) ? chapters[chapterIndex] : nil
@@ -373,7 +372,7 @@ struct TOCSheet: View {
 struct SettingsSheet: View {
 
     @Environment(\.dismiss) private var dismiss
-    private var settings: ReaderSettings { ReaderSettings.shared }
+    @ObservedObject private var settings = ReaderSettings.shared
 
     var body: some View {
         NavigationStack {
