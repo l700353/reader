@@ -554,7 +554,9 @@ pickerEl.addEventListener("change", async e => {
       await dbPut({
         id, title, chapters,
         chapter: 0, offset: 0, percent: 0, lastRead: 0,
-        marks: [], chapterCount: chapters.length, lastChapterTitle: ""
+        marks: [], chapterCount: chapters.length,
+        lastChapterTitle: "",
+        lastChapterOfBook: chapters.length ? chapters[chapters.length - 1].title : ""
       });
 
       toast(`《${title}》导入完成 · ${chapters.length} 章`, 2200);
@@ -769,6 +771,7 @@ function saveMeta(){
     percent: cur.percent ?? 0,
     lastRead: cur.lastRead ?? Date.now(),
     lastChapterTitle: (cur.chapters && cur.chapters[curChapter]) ? cur.chapters[curChapter].title : (cur.lastChapterTitle || ""),
+    lastChapterOfBook: (cur.chapters && cur.chapters.length) ? cur.chapters[cur.chapters.length - 1].title : (cur.lastChapterOfBook || ""),
     marks: cur.marks || [],
     chapterCount: cur.chapters ? cur.chapters.length : (cur.chapterCount || 0)
   };
