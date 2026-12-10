@@ -39,12 +39,37 @@
     background:var(--bg);
     border-bottom:1px solid color-mix(in srgb,var(--line) 80%,transparent);
   }
-  .shelf-top .addbtn{
+  .shelf-top .morebtn{
     display:flex;align-items:center;justify-content:center;
-    width:38px;height:38px;color:var(--accent);border-radius:19px;
+    width:38px;height:38px;color:var(--fg);border-radius:19px;
+    cursor:pointer;opacity:.75;
+  }
+  .shelf-top .morebtn:active{background:color-mix(in srgb,var(--fg) 7%,transparent);}
+
+  /* 右上角下拉菜单 */
+  #shelf-menu{
+    position:fixed;right:0;
+    top:calc(env(safe-area-inset-top) + 50px);
+    width:57%;max-width:300px;
+    background:var(--card);
+    box-shadow:-8px 12px 34px rgba(0,0,0,.20);
+    border-radius:12px 0 0 12px;
+    padding:6px 0;
+    display:none;
+    z-index:26;
+  }
+  #shelf-menu.on{display:block;}
+  #shelf-menu .mi{
+    display:flex;align-items:center;gap:16px;
+    padding:16px 22px;font-size:16px;color:var(--fg);
     cursor:pointer;
   }
-  .shelf-top .addbtn:active{background:color-mix(in srgb,var(--fg) 7%,transparent);}
+  #shelf-menu .mi:active{background:color-mix(in srgb,var(--fg) 6%,transparent);}
+  #shelf-menu .mi svg{flex:none;opacity:.8;}
+  #menu-mask{
+    position:fixed;inset:0;z-index:25;display:none;background:transparent;
+  }
+  #menu-mask.on{display:block;}
 
   .list{display:flex;flex-direction:column;padding-bottom:calc(env(safe-area-inset-bottom) + 90px);}
 
@@ -195,14 +220,21 @@
 <!-- 书架 -->
 <div id="shelf">
   <div class="shelf-top">
-    <label class="addbtn" for="picker" aria-label="导入书籍">
-      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    </label>
+    <button class="morebtn" id="btn-more" aria-label="更多">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
+    </button>
   </div>
   <div class="list" id="list"></div>
   <div class="empty" id="empty"><b>书架是空的</b><span>点右下角 + 导入 TXT 文件</span></div>
 </div>
 <input type="file" id="picker" accept=".txt,text/plain" multiple>
+<div id="menu-mask"></div>
+<div id="shelf-menu">
+  <label class="mi" for="picker">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    <span>添加本地</span>
+  </label>
+</div>
 
 <!-- 阅读器 -->
 <div id="reader">
@@ -527,8 +559,25 @@ function askDelete(b){
 /* ════════════════ 导入 ════════════════ */
 
 const pickerEl = document.getElementById("picker");
+const shelfMenu = document.getElementById("shelf-menu");
+const menuMask = document.getElementById("menu-mask");
+
+function closeMenu(){
+  shelfMenu.classList.remove("on");
+  menuMask.classList.remove("on");
+}
+
+document.getElementById("btn-more").addEventListener("click", e => {
+  e.stopPropagation();
+  const on = !shelfMenu.classList.contains("on");
+  shelfMenu.classList.toggle("on", on);
+  menuMask.classList.toggle("on", on);
+});
+menuMask.addEventListener("click", closeMenu);
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeMenu(); });
 
 pickerEl.addEventListener("change", async e => {
+  closeMenu();
   const files = [...e.target.files];
   e.target.value = "";
   if(!files.length) return;
