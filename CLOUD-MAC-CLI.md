@@ -13,15 +13,73 @@
 
 连上后看到 macOS 桌面。
 
-### 机器信息（当前这台）
+### 先查清这台机器是什么
 
-| 项 | 值 |
+**每台云 Mac 都不一样，下面这些要自己查，不能照抄。**
+
+在终端里依次跑：
+
+```bash
+whoami
+```
+
+→ 你的用户名（下文用 `$USER` 代替）
+
+```bash
+hostname
+```
+
+→ 机器名
+
+```bash
+xcodebuild -version
+```
+
+→ Xcode 版本。**输出 `command not found` 说明没装 Xcode**，要在 App Store 装（约 15 GB），或者找服务商换一台带 Xcode 的。
+
+```bash
+xcrun simctl list devices available | grep iPhone
+```
+
+→ 可用模拟器列表。**记住一个名字**，后面 `preview.sh` 要用。
+
+```bash
+xcrun simctl list runtimes | grep iOS
+```
+
+→ 没有输出说明没装 iOS 模拟器运行时，打开 Xcode → Settings → Platforms 下载一个。
+
+### 管理员密码
+
+`sudo` 要的是**系统用户密码**，不是 ToDesk 的连接密码。
+
+去哪找：
+
+| 服务商 | 位置 |
 |---|---|
-| 用户名 | `chuzu` |
-| 管理员密码（sudo / 解锁） | `6666` |
-| 主机名 | `M2-8G-X03` |
-| Xcode | 27.2 |
-| 模拟器 | 6 个 iPhone（含 iPhone 18 Pro） |
+| MacinCloud | 登录后 dashboard → Server credentials |
+| Scaleway | 控制台 → 实例详情 → 初始密码 |
+| 其他 | 开通邮件，或者控制台的「实例信息」页 |
+
+**格式是这样的**（具体值只有你的服务商知道）：
+
+```
+用户名     <whoami 的输出>
+密码       <服务商给的>
+```
+
+上面文档里出现 `chuzu`、`6666` 的地方，都是**当时那台测试机**的值，你机器上的一定不同。
+
+### 登录密码 vs ToDesk 密码
+
+这是两个完全不同的东西，很容易混：
+
+| 密码 | 用在哪 |
+|---|---|
+| ToDesk 设备码 + 临时密码 | 从 Windows/iPad 连这台 Mac 桌面 |
+| 系统用户密码 | `sudo`、解锁屏幕、装软件 |
+
+---
 
 ### 打开终端
 
@@ -108,7 +166,7 @@ bash /tmp/setup.sh
 ⑤ 克隆仓库到 ~/reader
 ```
 
-**如果提示需要同意协议**（要输密码，密码 `6666`）：
+**如果提示需要同意协议**（要输密码，密码见上节）：
 
 ```bash
 sudo xcodebuild -license accept
@@ -143,7 +201,7 @@ wc -c ~/reader/ios/Sources/*.swift | tail -12
 ### 2. 看界面（快，1-2 分钟）
 
 ```bash
-bash ~/reader/preview.sh "iPhone 18 Pro"
+bash ~/reader/preview.sh "你的模拟器名"
 ```
 
 做的事：
@@ -155,11 +213,22 @@ bash ~/reader/preview.sh "iPhone 18 Pro"
 ④ 截图存到 ~/Desktop/reader-shot.png
 ```
 
-**注意**：模拟器名字必须带引号，且要是这台机器上存在的型号。先查有哪些：
+**注意**：模拟器名字必须带引号，且必须是**你这台机器上真实存在的型号**（每台机器装的 iOS 版本不同，型号也不同）。
+
+先查，然后拿其中一个名字替换：
 
 ```bash
 xcrun simctl list devices available | grep iPhone
 ```
+
+输出类似：
+
+```
+    iPhone 16 Pro (XXXX-XXXX) (Shutdown)
+    iPhone 18 Pro (YYYY-YYYY) (Shutdown)
+```
+
+`preview.sh` 默认找的是 `iPhone 16`，**多数机器上没有这个型号**，所以一定要带参数。
 
 ### 3. 出安装包（3-5 分钟）
 
@@ -173,7 +242,7 @@ bash ~/reader/build.sh
 ════════════════════════════════════
  ✅ 完成
 ════════════════════════════════════
- IPA: /Users/chuzu/reader/ios/build/Reader.ipa  (212K)
+ IPA: /Users/<你的用户名>/reader/ios/build/Reader.ipa  (212K)
 ```
 
 ---
@@ -291,7 +360,7 @@ bash ~/reader/build.sh
 unset HTTP_PROXY HTTPS_PROXY && cd ~ && rm -rf reader && git clone --depth 1 https://github.com/l700353/reader.git ~/reader
 
 # 看界面
-bash ~/reader/preview.sh "iPhone 18 Pro"
+bash ~/reader/preview.sh "你的模拟器名"
 
 # 出 IPA
 bash ~/reader/build.sh
