@@ -1,0 +1,73 @@
+#!/bin/bash
+# 在云 Mac 上跑：编译到模拟器 + 截图
+# 用法：bash preview.sh [模拟器名称]
+#
+# 默认 iPhone 16，如果想换：
+#   bash preview.sh "iPad Pro 13-inch (M4)"
+
+set -e
+
+DEVICE="${1:-iPhone 16}"
+WORK="${WORK:-$HOME/reader}"
+SHOT="${SHOT:-$HOME/Desktop/reader-shot.png}"
+
+echo "════════════════════════════════"
+echo " Reader 模拟器预览"
+echo " 设备: $DEVICE"
+echo "════════════════════════════════"
+
+cd "$WORK"
+if [ -d .git ]; then
+    git fetch --depth 1 origin main -q 2>/dev/null || true
+    git reset --hard origin/main -q 2>/dev/null || true
+    echo "代码已更新到 $(git rev-parse --short HEAD)"
+fi
+
+cd ios
+
+if ! command -v xcodegen >/dev/null 2>&1; then
+    echo "安装 xcodegen…"
+    curl -sL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+    unzip -q -o /tmp/xg.zip -d /tmp/xg
+    mkdir -p "$HOME/bin"
+    cp -f /tmp/xg/xcodegen/bin/xcodegen "$HOME/bin/" 2>/dev/null || cp -f /tmp/xg/bin/xcodegen "$HOME/bin/"
+    chmod +x "$HOME/bin/xcodegen"
+    export PATH="$HOME/bin:$PATH"
+fi
+
+echo "生成工程…"
+xcodegen generate >/dev/null
+
+echo "编译（Debug，比 Release 快很多）…"
+xcodebuild -project Reader.xcodeproj \
+    -scheme Reader \
+    -configuration Debug \
+    -destination "platform=iOS Simulator,name=$DEVICE" \
+    -derivedDataPath build \
+    build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+
+APP=$(find build/Build/Products -name "Reader.app" -maxdepth 3 | head -1)
+if [ -z "$APP" ]; then
+    echo "找不到 Reader.app，编译失败"
+    exit 1
+fi
+echo "产物: $APP"
+
+echo "启动模拟器…"
+xcrun simctl boot "$DEVICE" 2>/dev/null || true
+open -a Simulator || true
+sleep 4
+
+echo "安装并启动…"
+xcrun simctl install booted "$APP"
+xcrun simctl launch booted com.reader.app || true
+sleep 3
+
+echo "截图…"
+xcrun simctl io booted screenshot "$SHOT"
+echo ""
+echo "════════════════════════════════"
+echo " 截图已保存：$SHOT"
+echo "════════════════════════════════"
+echo " 把这个文件发给我，我就能看图改代码。"
+echo ""
