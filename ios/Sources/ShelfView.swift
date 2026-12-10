@@ -83,10 +83,16 @@ struct ShelfView: View {
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             }
         }
-        .fileImporter(isPresented: $showImporter,
-                      allowedContentTypes: [.plainText, .text, .data, .item],
-                      allowsMultipleSelection: true) { result in
-            handleImport(result)
+        .sheet(isPresented: $showImporter) {
+            DocumentPicker(
+                onPick: { urls in
+                    showImporter = false
+                    handleImport(.success(urls))
+                },
+                onCancel: {
+                    showImporter = false
+                }
+            )
         }
         .fullScreenCover(item: $openBook) { book in
             NativeReaderView(book: book) {
