@@ -23,7 +23,9 @@ enum Paginator {
                          font: UIFont,
                          lineSpacing: CGFloat,
                          paragraphSpacing: CGFloat,
-                         firstLineIndent: CGFloat) -> [Page] {
+                         firstLineIndent: CGFloat,
+                         letterSpacing: CGFloat = 0,
+                         alignment: NSTextAlignment = .justified) -> [Page] {
 
         guard !text.isEmpty, size.width > 10, size.height > 10 else {
             return [Page(text: text, offset: 0)]
@@ -33,7 +35,9 @@ enum Paginator {
                                         font: font,
                                         lineSpacing: lineSpacing,
                                         paragraphSpacing: paragraphSpacing,
-                                        firstLineIndent: firstLineIndent)
+                                        firstLineIndent: firstLineIndent,
+                                        letterSpacing: letterSpacing,
+                                        alignment: alignment)
 
         let framesetter = CTFramesetterCreateWithAttributedString(attributed)
         let path = CGPath(rect: CGRect(origin: .zero, size: size), transform: nil)
@@ -82,7 +86,9 @@ enum Paginator {
                                font: UIFont,
                                lineSpacing: CGFloat,
                                paragraphSpacing: CGFloat,
-                               firstLineIndent: CGFloat) -> NSAttributedString {
+                               firstLineIndent: CGFloat,
+                               letterSpacing: CGFloat = 0,
+                               alignment: NSTextAlignment = .justified) -> NSAttributedString {
 
         let style = NSMutableParagraphStyle()
         style.lineSpacing = lineSpacing
@@ -90,14 +96,18 @@ enum Paginator {
         style.firstLineHeadIndent = firstLineIndent
         style.headIndent = 0
         style.tailIndent = 0
-        style.alignment = .justified
+        style.alignment = alignment
         style.lineBreakMode = .byWordWrapping
 
-        return NSAttributedString(string: text, attributes: [
+        var attrs: [NSAttributedString.Key: Any] = [
             .font: font,
             .paragraphStyle: style,
             .foregroundColor: UIColor.label
-        ])
+        ]
+        if letterSpacing != 0 {
+            attrs[.kern] = letterSpacing
+        }
+        return NSAttributedString(string: text, attributes: attrs)
     }
 
     /// 给定字符偏移，算出落在第几页
