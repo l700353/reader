@@ -39,12 +39,29 @@ echo "生成工程…"
 xcodegen generate >/dev/null
 
 echo "编译（Debug，比 Release 快很多）…"
+set +e
 xcodebuild -project Reader.xcodeproj \
     -scheme Reader \
     -configuration Debug \
     -destination "platform=iOS Simulator,name=$DEVICE" \
     -derivedDataPath build \
-    build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+    build > /tmp/build.log 2>&1
+set -e
+
+if grep -q "BUILD FAILED" /tmp/build.log; then
+    echo ""
+    echo "════════ 编译失败 ════════"
+    grep -E "error:" /tmp/build.log | head -15
+    echo ""
+    if grep -q "Multiple commands produce" /tmp/build.log; then
+        echo "---- 冲突详情 ----"
+        grep -A6 "Multiple commands produce" /tmp/build.log | head -20
+    fi
+    echo ""
+    echo "完整日志：/tmp/build.log"
+    exit 1
+fi
+echo "编译成功"
 
 APP=$(find build/Build/Products -name "Reader.app" -maxdepth 3 | head -1)
 if [ -z "$APP" ]; then
