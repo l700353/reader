@@ -2,7 +2,7 @@
 # 在云 Mac 上一键构建 Reader.ipa
 #
 # 用法：
-#   curl -sL -o build.sh https://raw.githubusercontent.com/l700353/reader/main/build.sh
+#   curl --noproxy '*' -sL -o build.sh https://raw.githubusercontent.com/l700353/reader/main/build.sh
 #   bash build.sh
 #
 # 第二次之后会自动 git pull + 增量编译，通常 30 秒出包。
@@ -40,7 +40,7 @@ else
     if command -v brew >/dev/null 2>&1; then
         brew install xcodegen
     else
-        curl -sL -o /tmp/xcodegen.zip \
+        curl --noproxy '*' -sL -o /tmp/xcodegen.zip \
             https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
         unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen
         if [ -f /tmp/xcodegen/xcodegen/bin/xcodegen ]; then
