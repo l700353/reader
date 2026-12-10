@@ -191,9 +191,19 @@ final class LocalHTTPServer {
 struct ReaderWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
+        BookStore.shared.open()
+
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.defaultWebpagePreferences.allowsContentJavaScript = true
+
+        // 注入 SQLite 桥：网页侧用 window.__db.call(...) 读写原生数据库
+        let controller = WKUserContentController()
+        controller.addUserScript(WKUserScript(source: Self.bridgeScript,
+                                              injectionTime: .atDocumentStart,
+                                              forMainFrameOnly: true))
+        controller.add(context.coordinator, name: "db")
+        config.userContentController = controller
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
@@ -217,10 +227,77 @@ struct ReaderWebView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    /// 注入到网页里的桥接代码（在页面脚本之前执行）
+    static let bridgeScript = """
+    (function(){
+      window.__db = {
+        seq: 0,
+        pending: {},
+        call: function(method, payload){
+          return new Promise(function(resolve){
+            var id = ++window.__db.seq;
+            window.__db.pending[id] = resolve;
+            try {
+              window.webkit.messageHandlers.db.postMessage(JSON.stringify({
+                id: id, method: method, payload: (payload === undefined ? null : payload)
+              }));
+            } catch (e) {
+              delete window.__db.pending[id];
+              resolve(null);
+            }
+          });
+        },
+        resolve: function(id, json){
+          var fn = window.__db.pending[id];
+          if(!fn) return;
+          delete window.__db.pending[id];
+          var v = null;
+          try { v = JSON.parse(json); } catch(e) {}
+          fn(v);
+        }
+      };
+    })();
+    """
+
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
 
         private weak var webView: WKWebView?
         private var triedFallback = false
+
+        // MARK: SQLite 桥
+
+        func userContentController(_ userContentController: WKUserContentController,
+                                   didReceive message: WKScriptMessage) {
+            guard message.name == "db" else { return }
+            guard let raw = message.body as? String,
+                  let data = raw.data(using: .utf8),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let id = obj["id"] as? Int,
+                  let method = obj["method"] as? String else { return }
+
+            let payload = obj["payload"]
+
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let result = BookStore.shared.handle(method: method, payload: payload)
+                let jsonData = (try? JSONSerialization.data(withJSONObject: result ?? NSNull(),
+                                                           options: [.fragmentsAllowed]))
+                    ?? Data("null".utf8)
+                let json = String(data: jsonData, encoding: .utf8) ?? "null"
+
+                // 用 JSON 数组包一层拿到合法的转义字符串字面量
+                let literal: String
+                if let d = try? JSONSerialization.data(withJSONObject: [json]),
+                   let wrapped = String(data: d, encoding: .utf8) {
+                    literal = String(wrapped.dropFirst().dropLast())
+                } else {
+                    literal = "null"
+                }
+
+                DispatchQueue.main.async {
+                    self?.webView?.evaluateJavaScript("window.__db && window.__db.resolve(\(id), \(literal));")
+                }
+            }
+        }
 
         func attach(_ v: WKWebView) { webView = v }
 
