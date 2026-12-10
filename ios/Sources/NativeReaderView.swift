@@ -221,9 +221,12 @@ struct NativeReaderView: View {
     private func repaginate(size: CGSize, keepOffset: Int) {
         guard let ch = chapter else { pages = []; return }
 
+        // 先把替换净化跑一遍，再分页
+        let cleaned = CleanRules.shared.apply(ch.content, kind: .content, bookTitle: book.title)
+
         let font = UIFont.systemFont(ofSize: settings.fontSize)
         pages = Paginator.paginate(
-            text: ch.content,
+            text: cleaned,
             size: size,
             font: font,
             lineSpacing: CGFloat(settings.lineHeight / 10),
