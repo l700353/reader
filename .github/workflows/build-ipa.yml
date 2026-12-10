@@ -17,7 +17,12 @@ concurrency:
 jobs:
   build:
     # GitHub 提供的 macOS 机器，自带 Xcode
-    runs-on: macos-latest
+    # 换成固定的镜像：macos-latest 排队时，指定版本通常能落到另一个池子
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-14]
     timeout-minutes: 30
 
     steps:
