@@ -12,17 +12,17 @@
 <style>
   :root{
     --bg:#f7f5f0; --fg:#2b2b2b; --sub:#8a8a8a; --line:#e2ded6; --accent:#c8763c;
-    --card:#ffffff;
+    --card:#ffffff; --cover-bg:#eceef3; --cover-fg:#bfc3cc;
     --fs:19px; --lh:1.85; --indent:2em; --pad:22px;
     --font:-apple-system,"PingFang SC","Songti SC",serif;
   }
   [data-theme="dark"]{
     --bg:#16181c; --fg:#c9cbcf; --sub:#6d7076; --line:#2a2d33; --accent:#d98b52;
-    --card:#1e2126;
+    --card:#1e2126; --cover-bg:#2b2f36; --cover-fg:#5b616b;
   }
   [data-theme="sepia"]{
     --bg:#e8dcc4; --fg:#4a3f30; --sub:#8b7d68; --line:#d3c3a5; --accent:#a8632a;
-    --card:#efe5d2;
+    --card:#efe5d2; --cover-bg:#e0d6bf; --cover-fg:#b0a48b;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--font);}
@@ -34,64 +34,41 @@
 
   .shelf-top{
     position:sticky;top:0;z-index:12;
-    display:flex;align-items:center;justify-content:space-between;
-    padding:calc(env(safe-area-inset-top) + 12px) 18px 14px;
-    background:linear-gradient(180deg,#8d6a55,#74523f);
-    color:#fff;box-shadow:0 1px 8px rgba(0,0,0,.12);
+    display:flex;align-items:center;justify-content:flex-end;
+    padding:calc(env(safe-area-inset-top) + 6px) 14px 8px;
+    background:var(--bg);
+    border-bottom:1px solid color-mix(in srgb,var(--line) 80%,transparent);
   }
-  .shelf-top .st-title{font-size:20px;font-weight:600;letter-spacing:.5px;}
-  .shelf-top .st-actions{display:flex;gap:6px;}
-  .shelf-top button{color:#fff;padding:6px;display:flex;align-items:center;opacity:.92;}
-  .shelf-top button:active{opacity:.6;}
-
-  .searchbar{display:none;padding:10px 16px;background:color-mix(in srgb,var(--bg) 96%,#000);}
-  .searchbar.on{display:block;}
-  .searchbar input{width:100%;border:none;outline:none;background:color-mix(in srgb,var(--fg) 7%,transparent);
-    color:var(--fg);font-size:15px;padding:9px 14px;border-radius:10px;font-family:inherit;}
+  .shelf-top .addbtn{
+    display:flex;align-items:center;justify-content:center;
+    width:38px;height:38px;color:var(--accent);border-radius:19px;
+    cursor:pointer;
+  }
+  .shelf-top .addbtn:active{background:color-mix(in srgb,var(--fg) 7%,transparent);}
 
   .list{display:flex;flex-direction:column;padding-bottom:calc(env(safe-area-inset-bottom) + 90px);}
 
-  .item{display:flex;gap:14px;padding:14px 16px;position:relative;align-items:flex-start;}
-  .item:active{background:color-mix(in srgb,var(--fg) 5%,transparent);}
+  .item{display:flex;gap:14px;padding:16px;position:relative;align-items:flex-start;}
+  .item:active{background:color-mix(in srgb,var(--fg) 4%,transparent);}
 
-  .item .cov{
-    width:62px;height:86px;flex:none;border-radius:2px;background:#fff;
-    border:1px solid rgba(0,0,0,.07);overflow:hidden;
+  .cov{
+    width:58px;height:76px;flex:none;border-radius:9px;overflow:hidden;
     display:flex;align-items:center;justify-content:center;
-    box-shadow:0 1px 3px rgba(0,0,0,.10);
+    background:var(--cover-bg);
   }
-  .item .cov span{
-    writing-mode:vertical-rl;text-orientation:upright;
-    font-size:13px;line-height:1.1;color:#b03a2e;letter-spacing:1px;font-weight:500;
-    max-height:74px;overflow:hidden;
-  }
+  .cov span{font-size:27px;line-height:1;color:var(--cover-fg);font-weight:500;}
 
-  .item .info{flex:1;min-width:0;padding-right:46px;}
-  .item .t{font-size:17px;font-weight:500;line-height:1.3;
+  .item .info{flex:1;min-width:0;padding-top:1px;}
+  .item .t{font-size:17px;font-weight:500;line-height:1.35;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .item .r{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub);
-    margin-top:7px;overflow:hidden;white-space:nowrap;}
-  .item .r span{overflow:hidden;text-overflow:ellipsis;}
-  .item .r svg{flex:none;opacity:.55;}
-
-  .item .badge{
-    position:absolute;right:16px;top:15px;
-    background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--sub);
-    font-size:11px;padding:2px 8px;border-radius:10px;font-variant-numeric:tabular-nums;
-  }
-  .item .bar{position:absolute;left:16px;right:16px;bottom:0;height:1px;
-    background:color-mix(in srgb,var(--line) 70%,transparent);}
+  .item .r{font-size:13.5px;color:var(--sub);margin-top:7px;line-height:1.4;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .item .r.s{color:color-mix(in srgb,var(--sub) 82%,transparent);}
 
   .empty{position:absolute;left:0;right:0;top:40%;display:flex;flex-direction:column;
     align-items:center;gap:10px;color:var(--sub);font-size:15px;pointer-events:none;}
   .empty b{font-size:17px;color:var(--fg);font-weight:500;}
 
-  .fab{
-    position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 22px);
-    width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;
-    font-size:26px;display:flex;align-items:center;justify-content:center;
-    box-shadow:0 6px 20px rgba(0,0,0,.22);z-index:20;
-  }
 
   /* ══════════ 阅读器 ══════════ */
   #reader{position:absolute;inset:0;display:none;background:var(--bg);z-index:40;}
@@ -181,7 +158,7 @@
     opacity:0;transition:.25s;pointer-events:none;z-index:80;white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis;
   }
   #toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
-  input[type=file]{display:none;}
+  input[type=file]{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
 </style>
 </head>
 <body>
@@ -189,21 +166,13 @@
 <!-- 书架 -->
 <div id="shelf">
   <div class="shelf-top">
-    <div class="st-title">全部</div>
-    <div class="st-actions">
-      <button id="btn-search" aria-label="搜索">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      </button>
-      <button id="btn-more" aria-label="更多">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
-      </button>
-    </div>
+    <label class="addbtn" for="picker" aria-label="导入书籍">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </label>
   </div>
-  <div class="searchbar" id="searchbar"><input id="searchinput" type="search" placeholder="搜索书名"></div>
   <div class="list" id="list"></div>
   <div class="empty" id="empty"><b>书架是空的</b><span>点右下角 + 导入 TXT 文件</span></div>
 </div>
-<button class="fab" id="import">+</button>
 <input type="file" id="picker" accept=".txt,text/plain" multiple>
 
 <!-- 阅读器 -->
@@ -427,11 +396,9 @@ function relTime(ts){
 }
 
 function lastReadText(b){
-  if(b.lastChapterTitle) return b.lastChapterTitle;
-  const total = chapterCountOf(b);
-  if(!b.percent) return "尚未开始阅读";
-  const cur = (b.chapter || 0) + 1;
-  return `读到第 ${cur} / ${total} 章 · ${b.percent}%`;
+  if(b.lastChapterTitle) return "新 · " + b.lastChapterTitle;
+  if(b.lastRead) return "上次阅读 " + relTime(b.lastRead);
+  return "尚未开始阅读";
 }
 
 
@@ -452,34 +419,36 @@ const isDemo = () => new URLSearchParams(location.search).get("demo") === "1";
 
 async function refreshShelf(){
   books = isDemo() ? DEMO_BOOKS.slice() : await dbAll();
+
   const list = document.getElementById("list");
   list.innerHTML = "";
-
-  let shown = filterText
-    ? books.filter(b => b.title.toLowerCase().includes(filterText.toLowerCase()))
-    : books.slice();
-  if(sortMode === "title") shown.sort((a,b) => a.title.localeCompare(b.title, "zh"));
-  else shown.sort((a,b) => (b.lastRead||0) - (a.lastRead||0));
-
   document.getElementById("empty").style.display = books.length ? "none" : "flex";
+
+  const shown = books.slice().sort((a,b) => (b.lastRead||0) - (a.lastRead||0));
 
   for(const b of shown){
     const el = document.createElement("div");
     el.className = "item";
+    const total = chapterCountOf(b);
     el.innerHTML = `
-      <div class="cov"><span>${escapeHTML(b.title)}</span></div>
+      <div class="cov"><span>${escapeHTML(b.title.slice(0,1))}</span></div>
       <div class="info">
         <div class="t">${escapeHTML(b.title)}</div>
-        <div class="r">${SVG_USER}<span>${escapeHTML(b.author || "未知作者")}</span></div>
-        <div class="r">${SVG_CLOCK}<span>${relTime(b.lastRead)}</span></div>
-        <div class="r">${SVG_BOOK}<span>${escapeHTML(lastReadText(b))}</span></div>
-      </div>
-      <div class="badge">${chapterCountOf(b)}</div>
-      <div class="bar"></div>`;
+        <div class="r">${statusText(b, total)}</div>
+        <div class="r s">${escapeHTML(lastReadText(b))}</div>
+      </div>`;
     el.onclick = () => openBook(b.id);
     el.oncontextmenu = e => { e.preventDefault(); askDelete(b); };
     list.appendChild(el);
   }
+}
+
+/* 图二那行「1945章未读 / 已读完」 */
+function statusText(b, total){
+  if(b.percent >= 99) return "已读完";
+  const cur = (b.chapter || 0);
+  if(!b.percent && !cur) return total + " 章未读";
+  return `已读 ${cur + 1} / ${total} 章 · ${b.percent || 0}%`;
 }
 
 function chapterCountOf(b){
@@ -500,44 +469,48 @@ function askDelete(b){
 }
 
 /* ════════════════ 导入 ════════════════ */
-/* 搜索 / 排序 */
-$("btn-search").onclick = () => {
-  const bar = $("searchbar");
-  const on = bar.classList.toggle("on");
-  if(on){ $("searchinput").focus(); }
-  else { $("searchinput").value = ""; filterText = ""; refreshShelf(); }
-};
-$("searchinput").oninput = e => { filterText = e.target.value.trim(); refreshShelf(); };
 
-$("btn-more").onclick = () => {
-  sortMode = (sortMode === "recent") ? "title" : "recent";
-  localStorage.setItem("sortMode", sortMode);
-  toast(sortMode === "recent" ? "按最近阅读排序" : "按书名排序");
-  refreshShelf();
-};
+const pickerEl = document.getElementById("picker");
 
-document.getElementById("import").onclick = () => document.getElementById("picker").click();
-
-document.getElementById("picker").onchange = async e => {
+pickerEl.addEventListener("change", async e => {
   const files = [...e.target.files];
   e.target.value = "";
   if(!files.length) return;
-  toast(`正在解析 ${files.length} 个文件…`);
+
   for(const f of files){
+    const mb = (f.size / 1048576).toFixed(1);
+    toast(`正在读取《${f.name.replace(/\.txt$/i,"")}》(${mb} MB)…`, 60000);
+
+    await new Promise(r => setTimeout(r, 30));   // 让提示先画出来
+
     try{
       const buf = await f.arrayBuffer();
       const text = decodeBuffer(buf);
-      const title = f.name.replace(/\.txt$/i, "");
+
+      if(!text || !text.trim()){
+        toast("文件里没有文字，可能是编码不支持", 3000);
+        continue;
+      }
+
       const chapters = splitChapters(text);
+      const title = f.name.replace(/\.txt$/i, "");
       const id = "b" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-      await dbPut({ id, title, chapters, chapter:0, offset:0, percent:0, lastRead:0, marks:[] });
-      toast(`《${title}》${chapters.length} 章`);
+
+      await dbPut({
+        id, title, chapters,
+        chapter: 0, offset: 0, percent: 0, lastRead: 0,
+        marks: [], chapterCount: chapters.length, lastChapterTitle: ""
+      });
+
+      toast(`《${title}》导入完成 · ${chapters.length} 章`, 2200);
     }catch(err){
-      toast("解析失败：" + err.message, 2600);
+      console.error(err);
+      toast("导入失败：" + (err && err.message ? err.message : "未知错误"), 4000);
     }
   }
-  refreshShelf();
-};
+
+  await refreshShelf();
+});
 
 /* ════════════════ 阅读器 ════════════════ */
 const $ = id => document.getElementById(id);
