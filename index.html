@@ -308,6 +308,25 @@
   .rtip code{background:color-mix(in srgb,var(--fg) 6%,transparent);padding:1px 5px;border-radius:4px;
     font-family:ui-monospace,Menlo,monospace;font-size:12px;}
 
+  #confirmbox{
+    position:fixed;inset:0;z-index:81;display:none;
+    align-items:center;justify-content:center;padding:30px;
+    background:rgba(0,0,0,.35);
+  }
+  #confirmbox.on{display:flex;}
+  #confirmbox .mbox{
+    width:100%;max-width:310px;background:var(--card);
+    border-radius:16px;padding:24px 20px 18px;text-align:center;
+    box-shadow:0 14px 44px rgba(0,0,0,.30);
+  }
+  #confirmbox .mtitle{font-size:16px;line-height:1.6;color:var(--fg);margin-bottom:20px;}
+  #confirmbox .mbtns{display:flex;gap:10px;}
+  #confirmbox .mbtns button{
+    flex:1;padding:13px;border-radius:11px;font-size:15.5px;
+    border:1px solid color-mix(in srgb,var(--fg) 16%,transparent);color:var(--fg);
+  }
+  #confirmbox .mbtns .danger{background:#d9534f;border-color:#d9534f;color:#fff;font-weight:500;}
+
   /* 输入弹窗（替代 iOS 上不可用的 prompt） */
   #urlinput{
     position:fixed;inset:0;z-index:80;display:none;
@@ -522,6 +541,16 @@
   </div>
 </div>
 <input type="file" id="rule-picker" accept=".json,application/json" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+
+<div id="confirmbox">
+  <div class="mbox">
+    <div class="mtitle" id="confirm-text">确定吗？</div>
+    <div class="mbtns">
+      <button id="confirm-cancel">取消</button>
+      <button id="confirm-ok" class="danger">确定</button>
+    </div>
+  </div>
+</div>
 
 <div id="urlinput">
   <div class="mbox">
@@ -798,8 +827,8 @@ function hueOf(s){
 function escapeHTML(s){
   return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function askDelete(b){
-  if(confirm(`删除《${b.title}》？`)) dbDel(b.id).then(refreshShelf);
+async function askDelete(b){
+  if(await askConfirm(`删除《${b.title}》？`)) dbDel(b.id).then(refreshShelf);
 }
 
 /* ════════════════ 导入 ════════════════ */
@@ -809,6 +838,23 @@ function askDelete(b){
    { name, group, pattern, replacement, isEnabled }
    本地导入 / 网络导入都吃这种 JSON（数组或单个对象都行）。
 */
+/** iOS 独立模式下 confirm 可能失效，用自己的弹窗 */
+let confirmResolver = null;
+function askConfirm(text){
+  return new Promise(resolve => {
+    document.getElementById("confirm-text").textContent = text;
+    document.getElementById("confirmbox").classList.add("on");
+    confirmResolver = resolve;
+  });
+}
+(function bindConfirm(){
+  const box = document.getElementById("confirmbox");
+  const done = v => { box.classList.remove("on"); const r = confirmResolver; confirmResolver = null; if(r) r(v); };
+  document.getElementById("confirm-ok").onclick = () => done(true);
+  document.getElementById("confirm-cancel").onclick = () => done(false);
+  box.addEventListener("click", e => { if(e.target === box) done(false); });
+})();
+
 const CLEAN_KEY = "reader-clean-rules";
 let cleanRules = [];
 try { cleanRules = JSON.parse(localStorage.getItem(CLEAN_KEY) || "[]"); } catch(e) { cleanRules = []; }
@@ -969,7 +1015,7 @@ document.getElementById("btn-invert").onclick = () => {
   document.querySelectorAll(".rule .rs").forEach(x => x.checked = !x.checked);
   updateSelText();
 };
-document.getElementById("btn-del").onclick = () => {
+document.getElementById("btn-del").onclick = async () => {
   // 取真实下标（搜索过滤时 DOM 下标不等于数组下标），并从大到小删避免错位
   const reals = [...document.querySelectorAll(".rule .rs")]
     .filter(x => x.checked)
@@ -977,7 +1023,7 @@ document.getElementById("btn-del").onclick = () => {
     .sort((a, b) => b - a);
 
   if(!reals.length){ toast("先选中要删除的规则"); return; }
-  if(!confirm(`删除选中的 ${reals.length} 条规则？`)) return;
+  if(!await askConfirm(`删除选中的 ${reals.length} 条规则？`)) return;
 
   reals.forEach(i => cleanRules.splice(i, 1));
   saveCleanRules(); renderRules(); rerenderIfOpen();
