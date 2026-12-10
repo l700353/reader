@@ -60,11 +60,11 @@
     writing-mode:vertical-rl;
     text-orientation:upright;
     color:var(--cover-title);
-    font-weight:600;
-    line-height:1.1;
-    letter-spacing:.1em;
+    font-weight:700;
+    line-height:1.08;
+    letter-spacing:.06em;
     max-height:100%;
-    padding:7px 0;
+    padding:5px 0;
     overflow:hidden;
   }
 
@@ -475,10 +475,10 @@ function statusText(b, total){
 /* 封面竖排书名：字越多越小，尽量塞得进 58×76 的方块 */
 function coverFontSize(title){
   const n = (title || "").length;
-  if(n <= 2) return 19;
-  if(n === 3) return 17;
-  if(n === 4) return 15;
-  if(n === 5) return 13.5;
+  if(n <= 2) return 21;
+  if(n === 3) return 19;
+  if(n === 4) return 16;
+  if(n === 5) return 14;
   if(n === 6) return 12;
   if(n === 7) return 11;
   return 10;
