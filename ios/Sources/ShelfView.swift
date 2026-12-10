@@ -5,7 +5,6 @@ struct ShelfView: View {
 
     @State private var books: [BookMeta] = []
     @State private var search = ""
-    @State private var showSearch = false
     @State private var importing = false
     @State private var showImporter = false
     @State private var pendingDelete: BookMeta?
@@ -33,7 +32,7 @@ struct ShelfView: View {
             }
         }
         .listStyle(.plain)
-        .searchable(text: $search, isPresented: $showSearch, prompt: "搜索书名")
+        .searchable(text: $search, prompt: "搜索书名")
         .navigationTitle("书架")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -51,9 +50,16 @@ struct ShelfView: View {
         }
         .overlay {
             if books.isEmpty && !importing {
-                ContentUnavailableView("书架是空的",
-                                       systemImage: "books.vertical",
-                                       description: Text("点右上角 ⋯ → 添加本地"))
+                VStack(spacing: 12) {
+                    Image(systemName: "books.vertical")
+                        .font(.system(size: 46, weight: .light))
+                        .foregroundStyle(.tertiary)
+                    Text("书架是空的")
+                        .font(.headline)
+                    Text("点右上角 ⋯ → 添加本地")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .overlay {
