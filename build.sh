@@ -19,15 +19,24 @@ echo "════════════════════════�
 # ── 1) 代码 ─────────────────────────
 echo ""
 echo "==> 准备代码"
+# 国内访问 GitHub 经常拉不动，拉取失败就用本地代码继续，不要中断构建
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY 2>/dev/null || true
+
 if [ -d "$WORK/.git" ]; then
     cd "$WORK"
-    git fetch --depth 1 origin main 2>/dev/null || git fetch origin main
-    git reset --hard origin/main
-    echo "已更新到最新"
+    if git -c http.version=HTTP/1.1 fetch --depth 1 origin main -q 2>/dev/null \
+       && git reset --hard origin/main -q 2>/dev/null; then
+        echo "已更新到 $(git rev-parse --short HEAD)"
+    else
+        echo "拉取失败，使用本地代码 $(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    fi
 else
-    git clone --depth 1 "$REPO" "$WORK"
+    if ! git -c http.version=HTTP/1.1 clone --depth 1 "$REPO" "$WORK" 2>/dev/null; then
+        echo "克隆失败：请先手动把代码放到 $WORK"
+        exit 1
+    fi
     cd "$WORK"
-    echo "已克隆"
+    echo "已克隆 $(git rev-parse --short HEAD)"
 fi
 
 # ── 2) xcodegen ─────────────────────
