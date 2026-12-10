@@ -551,23 +551,6 @@
   </div>
 
   <div id="bottombar">
-    <div class="chapterctl">
-      <button id="prev-ch">上一章</button>
-      <input type="range" id="ch-slider" min="0" max="0" value="0">
-      <button id="next-ch">下一章</button>
-    </div>
-
-    <div class="tabs two">
-      <button id="tab-toc" class="navbtn">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h10M4 12h10M4 18h10"/><circle cx="18" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>
-        <span>目录</span>
-      </button>
-      <button id="tab-type" class="navbtn">
-        <span class="aicon">Aa</span>
-        <span>界面</span>
-      </button>
-    </div>
-
     <div class="panel on" id="p-type">
       <div class="row"><label>字号</label><input type="range" id="s-fs" min="15" max="32" step="1"><span class="v" id="v-fs">19</span></div>
       <div class="row"><label>行距</label><input type="range" id="s-lh" min="12" max="26" step="1"><span class="v" id="v-lh">1.8</span></div>
@@ -592,6 +575,24 @@
         <b data-t="sepia" style="background:#e8dcc4"></b>
         <b data-t="dark" style="background:#16181c"></b>
       </div>
+    </div>
+
+    <div class="chapterctl">
+      <button id="prev-ch">上一章</button>
+      <input type="range" id="ch-slider" min="0" max="0" value="0">
+      <button id="next-ch">下一章</button>
+    </div>
+
+
+    <div class="tabs two">
+      <button id="tab-toc" class="navbtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h10M4 12h10M4 18h10"/><circle cx="18" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>
+        <span>目录</span>
+      </button>
+      <button id="tab-type" class="navbtn">
+        <span class="aicon">Aa</span>
+        <span>界面</span>
+      </button>
     </div>
 
   </div>
