@@ -1815,6 +1815,7 @@ function updateHUD(){
     : (p / Math.max(1, total - 1));
   $("chapterbar").style.width = Math.max(0, Math.min(1, inCh || 0)) * 100 + "%";
   renderHeaderFooter();
+  syncChapterSlider();      // 翻页时让底部滑块跟着走
 }
 
 /* ---------- 进度存取 ---------- */
