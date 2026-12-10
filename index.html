@@ -434,8 +434,24 @@ function lastReadText(b){
   return `读到第 ${cur} / ${total} 章 · ${b.percent}%`;
 }
 
+
+/* ── 演示数据：地址后加 ?demo=1 时启用，方便只看界面 ── */
+const DEMO_BOOKS = [
+  {id:"d1", title:"蛊真人", author:"蛊真人", chapterCount:2348, percent:12,
+   lastRead: Date.now() - 3*60000, lastChapterTitle:"番外篇第二章 剑下败将——厉煌传"},
+  {id:"d2", title:"诡秘之主", author:"爱潜水的乌贼", chapterCount:1432, percent:64,
+   lastRead: Date.now() - 2*3600000, lastChapterTitle:"第七百二十章 星空之下"},
+  {id:"d3", title:"赤心巡天", author:"情何以甚", chapterCount:3105, percent:3,
+   lastRead: Date.now() - 26*3600000, lastChapterTitle:"第三十二章 少年游"},
+  {id:"d4", title:"大奉打更人", author:"卖报小郎君", chapterCount:1024, percent:100,
+   lastRead: Date.now() - 5*86400000, lastChapterTitle:"终章 长安"},
+  {id:"d5", title:"剑来", author:"烽火戏诸侯", chapterCount:1876, percent:0,
+   lastRead: 0, lastChapterTitle:""}
+];
+const isDemo = () => new URLSearchParams(location.search).get("demo") === "1";
+
 async function refreshShelf(){
-  books = await dbAll();
+  books = isDemo() ? DEMO_BOOKS.slice() : await dbAll();
   const list = document.getElementById("list");
   list.innerHTML = "";
 
