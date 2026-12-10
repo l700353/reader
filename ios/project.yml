@@ -47,10 +47,18 @@ targets:
         LSRequiresIPhoneOS: true
         UIApplicationSupportsIndirectInputEvents: true
         UIFileSharingEnabled: true
-        LSSupportsOpeningDocumentsInPlace: true
         UILaunchScreen: {}
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: 纯文本书籍
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.plain-text
+              - public.text
+              - public.data
+        LSSupportsOpeningDocumentsInPlace: true
         UIRequiredDeviceCapabilities:
           - arm64
         UISupportedInterfaceOrientations:
