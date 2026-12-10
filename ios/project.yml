@@ -3,7 +3,7 @@ name: Reader
 options:
   bundleIdPrefix: com.reader
   deploymentTarget:
-    iOS: "15.0"
+    iOS: "17.0"
   createIntermediateGroups: true
 
 settings:
