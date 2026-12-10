@@ -48,32 +48,33 @@
 
   .list{display:flex;flex-direction:column;padding-bottom:calc(env(safe-area-inset-bottom) + 90px);}
 
-  .item{display:flex;gap:14px;padding:16px;position:relative;align-items:flex-start;}
-  .item:active{background:color-mix(in srgb,var(--fg) 4%,transparent);}
+  .book-row{display:flex;gap:14px;padding:16px;position:relative;align-items:flex-start;}
+  .book-row:active{background:color-mix(in srgb,var(--fg) 4%,transparent);}
 
-  .cov{
+  .book-cover{
     width:58px;height:76px;flex:none;border-radius:9px;overflow:hidden;
     display:flex;align-items:center;justify-content:center;
     background:var(--cover-bg);
   }
-  .cov span{font-size:27px;line-height:1;color:var(--cover-fg);font-weight:500;}
+  .book-cover span{font-size:27px;line-height:1;color:var(--cover-fg);font-weight:500;}
 
-  .item .info{
+  .book-info{
     flex:1;min-width:0;padding-top:1px;
     display:flex;flex-direction:column;align-items:flex-start;
+    position:static;
   }
-  .item .t{
-    display:block;width:100%;
+  .book-title{
+    display:block;position:static;width:100%;height:auto;
     font-size:17px;font-weight:500;line-height:1.35;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
-  .item .r{
-    display:block;width:100%;
+  .book-note{
+    display:block;position:static;width:100%;height:auto;
     font-size:13.5px;color:var(--sub);line-height:1.45;
     margin-top:7px;flex:none;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
-  .item .r.s{color:color-mix(in srgb,var(--sub) 82%,transparent);}
+  .book-note.dim{color:color-mix(in srgb,var(--sub) 82%,transparent);}
 
   .empty{position:absolute;left:0;right:0;top:40%;display:flex;flex-direction:column;
     align-items:center;gap:10px;color:var(--sub);font-size:15px;pointer-events:none;}
@@ -438,14 +439,14 @@ async function refreshShelf(){
 
   for(const b of shown){
     const el = document.createElement("div");
-    el.className = "item";
+    el.className = "book-row";
     const total = chapterCountOf(b);
     el.innerHTML = `
-      <div class="cov"><span>${escapeHTML(b.title.slice(0,1))}</span></div>
-      <div class="info">
-        <div class="t">${escapeHTML(b.title)}</div>
-        <div class="r">${statusText(b, total)}</div>
-        <div class="r s">${escapeHTML(lastReadText(b))}</div>
+      <div class="book-cover"><span>${escapeHTML(b.title.slice(0,1))}</span></div>
+      <div class="book-info">
+        <div class="book-title">${escapeHTML(b.title)}</div>
+        <div class="book-note">${statusText(b, total)}</div>
+        <div class="book-note dim">${escapeHTML(lastReadText(b))}</div>
       </div>`;
     el.onclick = () => openBook(b.id);
     el.oncontextmenu = e => { e.preventDefault(); askDelete(b); };
