@@ -1,0 +1,51 @@
+[
+  {
+    "name": "去广告尾巴",
+    "group": "净化",
+    "pattern": "(本章未完|未完待续|请收藏|请记住本站)[\\s\\S]{0,80}?(请收藏|请记住本站|首发|www\\.)[\\s\\S]{0,40}",
+    "replacement": "",
+    "isEnabled": true
+  },
+  {
+    "name": "修正：双引号",
+    "group": "标点",
+    "pattern": "“([^”]*)”",
+    "replacement": "「$1」",
+    "isEnabled": true
+  },
+  {
+    "name": "修正：省略号",
+    "group": "标点",
+    "pattern": "\\.{3,}|。{3,}|·{3,}",
+    "replacement": "……",
+    "isEnabled": true
+  },
+  {
+    "name": "修正：多余感叹问号",
+    "group": "标点",
+    "pattern": "([！？]){2,}",
+    "replacement": "$1",
+    "isEnabled": true
+  },
+  {
+    "name": "去多余空行",
+    "group": "排版",
+    "pattern": "\\n{3,}",
+    "replacement": "\n\n",
+    "isEnabled": true
+  },
+  {
+    "name": "去行首缩进空格",
+    "group": "排版",
+    "pattern": "^[ \\t　]+",
+    "replacement": "",
+    "isEnabled": true
+  },
+  {
+    "name": "合并断行",
+    "group": "排版",
+    "pattern": "([^。！？…”」』\\n])\\n(?=[^　 \\n])",
+    "replacement": "$1",
+    "isEnabled": false
+  }
+]
