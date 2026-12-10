@@ -139,8 +139,20 @@ struct ShelfView: View {
             Task.detached(priority: .userInitiated) {
                 var errors: [String] = []
 
+                let existingTitles = Set(BookStore.shared.books().map { $0.title })
+                var seenTitles = existingTitles
+
                 for (i, url) in urls.enumerated() {
+                    // ① 用户可能选中文件夹（.item 允许），直接跳过
+                    guard !url.hasDirectoryPath else { continue }
+
                     let name = url.deletingPathExtension().lastPathComponent
+
+                    // ② 同名的书不再重复导入
+                    if seenTitles.contains(name) {
+                        errors.append("《\(name)》已经在书架里了")
+                        continue
+                    }
 
                     await MainActor.run {
                         importingText = urls.count > 1
@@ -152,6 +164,11 @@ struct ShelfView: View {
                     defer { if ok { url.stopAccessingSecurityScopedResource() } }
 
                     do {
+                        // ③ iCloud 里的文件可能还没下载到本地，先确认可读
+                        if !FileManager.default.isReadableFile(atPath: url.path) {
+                            errors.append("《\(name)》还在 iCloud 里，先在「文件」App 里打开一次让它下载")
+                            continue
+                        }
                         let data = try Data(contentsOf: url)
 
                         await MainActor.run {
@@ -175,6 +192,7 @@ struct ShelfView: View {
                         }
 
                         _ = BookStore.shared.importBook(title: name, chapters: chapters)
+                        seenTitles.insert(name)
                     } catch {
                         errors.append("《\(name)》读取失败：\(error.localizedDescription)")
                     }
