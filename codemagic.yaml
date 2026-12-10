@@ -95,10 +95,3 @@ workflows:
     artifacts:
       - ios/build/Reader.ipa
       - /tmp/xcodebuild.log
-
-    publishing:
-      email:
-        recipients: []
-        notify:
-          success: false
-          failure: false
