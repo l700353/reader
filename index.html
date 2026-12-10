@@ -794,10 +794,17 @@ function normalizeRule(raw){
   if(!raw || typeof raw !== "object") return null;
   const pattern = raw.pattern || raw.rule || "";
   if(!pattern) return null;
+  const group = String(raw.group || "");
+  let name = String(raw.name || raw.title || "未命名规则");
+  // legado 里的规则名有时已经带了「(分组)」，避免界面重复显示
+  if(group){
+    const bracket = new RegExp("\\s*[（(]\\s*" + group.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[)）]\\s*", "g");
+    name = name.replace(bracket, "").trim() || group;
+  }
   return {
     id: String(raw.id || ("r" + Math.random().toString(36).slice(2, 9))),
-    name: String(raw.name || raw.title || "未命名规则"),
-    group: String(raw.group || ""),
+    name,
+    group,
     pattern: String(pattern),
     replace: String(raw.replacement !== undefined ? raw.replacement : (raw.replace || "")),
     enabled: raw.isEnabled !== undefined ? !!raw.isEnabled : (raw.enabled !== false)
