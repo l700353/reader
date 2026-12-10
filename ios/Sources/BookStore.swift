@@ -328,6 +328,11 @@ final class BookStore {
         return id
     }
 
+    /// 删除一本书（对外接口）
+    func remove(id: String) {
+        _ = deleteBook(id: id)
+    }
+
     /// 只更新阅读进度
     func updateProgress(id: String, chapter: Int, offset: Int, percent: Int) {
         guard let book = books().first(where: { $0.id == id }) else { return }
