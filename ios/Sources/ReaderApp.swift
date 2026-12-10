@@ -73,7 +73,9 @@ struct ReaderWebView: UIViewRepresentable {
         }
 
         /// 网页里的 <input type="file"> 走系统文件选择器。
-        /// 不拦的话 iOS 15+ 会自己弹，这里拦下来是为了保证「选择 TXT」一定可用。
+        /// 注意：这个 delegate 方法是 iOS 18.4 才引入的；
+        /// 更早的系统上 WKWebView 会自己弹文档选择器，不需要我们处理。
+        @available(iOS 18.4, *)
         func webView(_ webView: WKWebView,
                      runOpenPanelWith parameters: WKOpenPanelParameters,
                      initiatedByFrame frame: WKFrameInfo,
