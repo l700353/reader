@@ -184,23 +184,60 @@
   .seg button{flex:1;font-size:13px;padding:9px 0;border-radius:9px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg);}
   .seg button.on{background:var(--accent);color:#fff;}
 
-  /* 目录 / 书签抽屉 */
+  /* 目录（全屏页） */
   #toc{
-    position:absolute;top:0;bottom:0;left:0;width:80%;max-width:360px;background:var(--card);
-    transform:translateX(-102%);transition:transform .28s cubic-bezier(.3,.8,.4,1);z-index:30;
-    display:flex;flex-direction:column;box-shadow:8px 0 30px rgba(0,0,0,.15);
+    position:absolute;inset:0;background:var(--bg);z-index:35;
+    display:flex;flex-direction:column;
+    transform:translateX(100%);transition:transform .26s cubic-bezier(.3,.8,.4,1);
   }
   #toc.on{transform:none;}
-  #toc .h{padding:calc(env(safe-area-inset-top) + 18px) 18px 12px;font-size:17px;font-weight:600;
-    border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
-  #toc .h span{font-size:13px;color:var(--sub);font-weight:400;}
-  #toc .list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
-  #toc .list div{padding:14px 18px;font-size:15px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);}
-  #toc .list div.on{color:var(--accent);font-weight:600;}
-  #toc .list div.mark{border-left:3px solid var(--accent);}
 
-  #mask{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:25;opacity:0;pointer-events:none;transition:opacity .25s;}
-  #mask.on{opacity:1;pointer-events:auto;}
+  #toc .tch{
+    display:flex;align-items:center;gap:8px;
+    padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;
+    border-bottom:1px solid var(--line);
+  }
+  #toc .tch button{color:var(--fg);padding:6px;flex:none;opacity:.85;}
+  #toc .ttitle{
+    flex:1;text-align:center;font-size:22px;font-weight:600;
+    color:var(--fg);letter-spacing:1px;
+  }
+  #toc .tsearch{display:none;padding:10px 16px;border-bottom:1px solid var(--line);}
+  #toc .tsearch.on{display:block;}
+  #toc .tsearch input{
+    width:100%;border:none;outline:none;font-family:inherit;font-size:15.5px;
+    padding:10px 14px;border-radius:10px;color:var(--fg);
+    background:color-mix(in srgb,var(--fg) 7%,transparent);
+  }
+
+  #toc .tlist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+
+  #toc .ti{
+    position:relative;padding:17px 52px 17px 20px;
+    border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent);
+  }
+  #toc .ti:active{background:color-mix(in srgb,var(--fg) 5%,transparent);}
+  #toc .ti .tn{
+    font-size:17px;line-height:1.35;color:var(--fg);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  #toc .ti .tw{font-size:13.5px;color:var(--sub);margin-top:6px;}
+  #toc .ti .tk{
+    position:absolute;right:18px;top:50%;transform:translateY(-50%);
+    color:var(--accent);display:none;
+  }
+  #toc .ti.cur .tn{color:#c0392b;font-weight:500;}
+  #toc .ti.cur .tk{display:block;}
+  #toc .tnomatch{text-align:center;color:var(--sub);font-size:14px;padding:50px 0;}
+
+  /* 底部工具栏里的目录入口 */
+  .tabs .navbtn{
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    flex:1;font-size:12px;color:var(--sub);padding:7px 0;
+  }
+  .tabs .navbtn svg{opacity:.7;}
+  .tabs .navbtn:active{opacity:.6;}
+
 
   #pageno{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);right:16px;font-size:12px;
     color:var(--sub);z-index:10;pointer-events:none;transition:opacity .2s;font-variant-numeric:tabular-nums;}
@@ -487,11 +524,15 @@
   <div id="topbar">
     <button id="back">‹ 书架</button>
     <div class="title" id="rtitle"></div>
-    <button id="tocbtn">目录</button>
+    <div style="width:56px;flex:none"></div>
   </div>
 
   <div id="bottombar">
     <div class="tabs">
+      <button id="tab-toc" class="navbtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span>目录</span>
+      </button>
       <button data-p="type" class="on">排版</button>
       <button data-p="mode">翻页</button>
       <button data-p="mark">书签</button>
@@ -524,10 +565,20 @@
     </div>
   </div>
 
-  <div id="mask"></div>
   <div id="toc">
-    <div class="h"><div id="toch">目录</div><span id="tocsub"></span></div>
-    <div class="list" id="toclist"></div>
+    <div class="tch">
+      <button id="toc-back" aria-label="返回">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="ttitle">目录</div>
+      <button id="toc-search" aria-label="搜索">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+    </div>
+    <div class="tsearch" id="toc-searchbar">
+      <input id="toc-input" placeholder="搜索章节标题" autocapitalize="off" autocorrect="off">
+    </div>
+    <div class="tlist" id="toclist"></div>
   </div>
 </div>
 
@@ -1695,31 +1746,83 @@ $("back").onclick = () => {
 };
 
 /* ---------- 目录 ---------- */
-function buildTOC(){
-  const list = $("toclist");
-  list.innerHTML = "";
-  $("tocsub").textContent = `${cur.chapters.length} 章`;
-  cur.chapters.forEach((c, i) => {
-    const d = document.createElement("div");
-    d.textContent = c.title;
-    if(i === curChapter) d.classList.add("on");
-    if((cur.marks||[]).some(m => m.chapter === i)) d.classList.add("mark");
-    d.onclick = () => { renderChapter(i, 0); buildTOC(); closeTOC(); saveProgress(); };
-    list.appendChild(d);
-  });
+let tocQuery = "";
+
+/** 字数格式化：4470 → 4470字；16000 → 1.6万字 */
+function wordCount(n){
+  if(!n) return "0 字";
+  if(n >= 10000){
+    const w = n / 10000;
+    return (w >= 10 ? Math.round(w) : w.toFixed(1).replace(/\.0$/, "")) + " 万字";
+  }
+  return n + " 字";
 }
 
-$("tocbtn").onclick = () => {
-  const on = $("toc").classList.toggle("on");
-  $("mask").classList.toggle("on", on);
-  hideBars(false);
-  if(on){
-    const el = $("toclist").querySelector(".on");
-    if(el) el.scrollIntoView({block:"center"});
+function buildTOC(){
+  const list = document.getElementById("toclist");
+  if(!cur){ list.innerHTML = ""; return; }
+
+  const q = tocQuery.trim().toLowerCase();
+  const items = cur.chapters
+    .map((c, i) => ({ c, i }))
+    .filter(({ c }) => !q || (c.title || "").toLowerCase().includes(q));
+
+  if(!items.length){
+    list.innerHTML = '<div class="tnomatch">没有匹配的章节</div>';
+    return;
   }
+
+  list.innerHTML = items.map(({ c, i }) => `
+    <div class="ti ${i === curChapter ? "cur" : ""}" data-ch="${i}">
+      <div class="tn">${escapeHTML(c.title || ("第 " + (i+1) + " 章"))}</div>
+      <div class="tw">${wordCount((c.content || "").replace(/\s/g, "").length)}</div>
+      <svg class="tk" width="20" height="20" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 6L9 17l-5-5"/>
+      </svg>
+    </div>`).join("");
+
+  list.querySelectorAll("[data-ch]").forEach(el => {
+    el.onclick = () => {
+      renderChapter(+el.dataset.ch, 0);
+      buildTOC();
+      closeTOC();
+      saveProgress();
+    };
+  });
+
+  // 打开时把当前章节滚到可视区中间
+  const curEl = list.querySelector(".cur");
+  if(curEl) requestAnimationFrame(() => curEl.scrollIntoView({ block: "center" }));
+}
+
+function openTOC(){
+  document.getElementById("toc").classList.add("on");
+  hideBars(false);
+  buildTOC();
+}
+
+function closeTOC(){
+  document.getElementById("toc").classList.remove("on");
+  document.getElementById("toc-searchbar").classList.remove("on");
+  document.getElementById("toc-input").value = "";
+  tocQuery = "";
+}
+
+document.getElementById("tab-toc").onclick = openTOC;
+document.getElementById("toc-back").onclick = closeTOC;
+
+document.getElementById("toc-search").onclick = () => {
+  const bar = document.getElementById("toc-searchbar");
+  const on = bar.classList.toggle("on");
+  if(on) setTimeout(() => document.getElementById("toc-input").focus(), 60);
+  else { document.getElementById("toc-input").value = ""; tocQuery = ""; buildTOC(); }
 };
-function closeTOC(){ $("toc").classList.remove("on"); $("mask").classList.remove("on"); }
-$("mask").onclick = closeTOC;
+
+document.getElementById("toc-input").oninput = e => {
+  tocQuery = e.target.value;
+  buildTOC();
+};
 
 /* ---------- 书签 ---------- */
 function buildMarks(){
