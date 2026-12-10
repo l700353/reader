@@ -183,3 +183,19 @@ final class ReaderSettings: ObservableObject {
         d.set(footerOn, forKey: "rd.ftOn")
     }
 }
+
+
+/// 从「文件」App 或分享菜单传进来的文件
+final class ExternalFile: ObservableObject {
+
+    static let shared = ExternalFile()
+
+    @Published var pending: URL?
+
+    private init() {}
+
+    func take() -> URL? {
+        defer { pending = nil }
+        return pending
+    }
+}
