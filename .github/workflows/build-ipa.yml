@@ -4,7 +4,15 @@ name: Build IPA
 on:
   push:
     branches: [ main ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/**'
   workflow_dispatch:
+
+# 同一条分支只保留最新的构建，新的进来自动取消旧的
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
